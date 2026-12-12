@@ -7,8 +7,47 @@ const admin = require('firebase-admin');
 const MASTER_ADMIN_UID = process.env.MASTER_ADMIN_UID;
 
 /**
- * Verifies the Firebase ID token and resolves whether the user is the primary master admin,
- * a delegated master admin (admin_roles/<uid>/isMaster === true), or a sub-admin with any active role.
+ * Computes which buttons on /admin/index.html should be visible
+ * based on whether the user is Master or which individual roles are selected.
+ */
+function buildHubButtons(isMaster, roles = {}) {
+    if (isMaster) {
+        return {
+            verifications: true, // Manage Verifications (users.html)
+            wallet: true,        // Wallet Manager (wallet.html)
+            broadcast: true,     // Broadcast & Marquee (broadcast.html)
+            history: true,       // Transaction History (history.html)
+            roles: true,         // Admin Privileges (adminroles.html)
+            audit: true,         // Audit History (audit.html)
+            acts: true,          // Admin Acts (adminactivity.html)
+            balances: true       // Master balances (balance.html)
+        };
+    }
+
+    const hasUserMgmtRole = Boolean(
+        roles.canVerifyKyc ||
+        roles.canDeleteUsers ||
+        roles.canResetPin ||
+        roles.canResetPassword ||
+        roles.canResetProfile ||
+        roles.canResetKyc ||
+        roles.canBlockUsers
+    );
+
+    return {
+        verifications: hasUserMgmtRole,
+        wallet: Boolean(roles.canManageWallets),
+        broadcast: Boolean(roles.canBroadcast),
+        history: Boolean(roles.canViewHistory || roles.canManageWallets || roles.canVerifyKyc),
+        roles: false,
+        audit: false,
+        acts: false,
+        balances: false
+    };
+}
+
+/**
+ * Verifies the Firebase ID token and resolves admin status, roles, and allowed hub buttons.
  */
 async function resolveAdminContext(req) {
     const authHeader = req.headers.authorization;
@@ -26,14 +65,17 @@ async function resolveAdminContext(req) {
     const isPrimaryMaster = uid === MASTER_ADMIN_UID;
     const isMaster = isPrimaryMaster || roles.isMaster === true;
     const hasAnyRole = Object.values(roles).some(val => val === true);
+    const isAdmin = isMaster || hasAnyRole;
+    const buttons = buildHubButtons(isMaster, roles);
 
     return {
         ok: true,
         uid,
         isPrimaryMaster,
         isMaster,
-        isAdmin: isMaster || hasAnyRole,
-        roles
+        isAdmin,
+        roles,
+        buttons
     };
 }
 
@@ -49,7 +91,8 @@ router.get('/verify-status', async (req, res) => {
             return res.status(200).json({
                 isAdmin: true,
                 isMaster: ctx.isMaster,
-                roles: ctx.roles
+                roles: ctx.roles,
+                buttons: ctx.buttons
             });
         } else {
             return res.status(403).json({
