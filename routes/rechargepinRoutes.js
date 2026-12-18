@@ -33,10 +33,11 @@ function sanitizeKey(raw) {
     return cleaned.length >= 6 && cleaned.length <= 128 ? cleaned : null;
 }
 
-// Deterministic <= 30-char reference for providers with strict length limits (e.g., WisePay)
+// Deterministic 26-char reference (satisfies WisePay's 25-30 char requirement)
 function makeShortRef(prefix, seed) {
-    const hash = crypto.createHash('sha1').update(String(seed)).digest('hex').slice(0, 14);
-    const cleanPrefix = String(prefix || 'REF').replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'REF';
+    const cleanPrefix = String(prefix || 'WP').replace(/[^A-Za-z0-9]/g, '').slice(0, 3) || 'WP';
+    const hashLen = Math.max(21, 26 - cleanPrefix.length - 1);
+    const hash = crypto.createHash('sha1').update(String(seed)).digest('hex').slice(0, hashLen);
     return `${cleanPrefix}-${hash}`.slice(0, 30);
 }
 
