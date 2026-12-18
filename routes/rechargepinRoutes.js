@@ -3,211 +3,445 @@ const router = express.Router();
 const admin = require('firebase-admin');
 const axios = require('axios');
 
+const PAIRGATE_NETWORK_MAP = {
+    MTN: 'mtn',
+    AIRTEL: 'airtel',
+    GLO: 'glo',
+    '9MOBILE': '9mobile'
+};
+
+// WisePay: 1 = MTN, 2 = AIRTEL, 3 = GLO, 4 = 9MOBILE
+const WISE_NETWORK_MAP = {
+    MTN: '1',
+    AIRTEL: '2',
+    GLO: '3',
+    '9MOBILE': '4'
+};
+
+// VTU Naija: 1 = MTN, 2 = GLO, 3 = 9MOBILE, 4 = AIRTEL
+const VTUNAIJA_NETWORK_MAP = {
+    MTN: '1',
+    GLO: '2',
+    '9MOBILE': '3',
+    AIRTEL: '4'
+};
+
+function sanitizeKey(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    const cleaned = raw.trim().replace(/[.#$[\]/]/g, '_');
+    return cleaned.length >= 6 && cleaned.length <= 128 ? cleaned : null;
+}
+
+function parseCsvPins(pinCsv, serialCsv) {
+    if (!pinCsv || typeof pinCsv !== 'string') return [];
+    const pins = pinCsv.split(',').map(p => p.trim());
+    const serials = typeof serialCsv === 'string'
+        ? serialCsv.split(',').map(s => s.trim())
+        : [];
+
+    return pins
+        .map((pin, idx) => ({
+            pin,
+            serial: serials[idx] || 'N/A'
+        }))
+        .filter(item => item.pin !== '');
+}
+
+function normalizePins(rawPins) {
+    if (!Array.isArray(rawPins)) return [];
+    return rawPins
+        .map(item => ({
+            pin: String(item.pin || '').trim(),
+            serial: String(item.serial || item.sn || 'N/A').trim()
+        }))
+        .filter(p => p.pin !== '');
+}
+
+function isPendingStatus(value) {
+    const s = String(value || '').toLowerCase();
+    return s === 'processing' || s === 'pending' || s === 'queued';
+}
+
+async function refundOnce(db, uid, requestId, totalCost) {
+    const idemRef = db.ref(`idempotencyKeys/${requestId}`);
+    const lock = await idemRef.child('refunded').transaction(current => {
+        if (current === true) return; // already refunded
+        return true;
+    });
+
+    if (!lock.committed) return false;
+
+    await db.ref(`users/${uid}/balance`).transaction(currentBal => {
+        const currentNumericBal = currentBal === null ? 0 : Number(currentBal);
+        return (isNaN(currentNumericBal) ? 0 : currentNumericBal) + totalCost;
+    });
+
+    return true;
+}
+
+async function tryPairGate({ providerId, qty, denomination, reference }) {
+    const apiKey = process.env.PAIRGATE_API_KEY?.trim();
+    if (!apiKey) {
+        const err = new Error('PAIRGATE_API_KEY not configured');
+        err.retryable = true;
+        throw err;
+    }
+
+    const response = await axios.post(
+        'https://pairgate.com/api/v1/epin/purchase',
+        {
+            provider_id: providerId,
+            quantity: qty,
+            denomination,
+            reference
+        },
+        {
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            timeout: 60000
+        }
+    );
+
+    const data = response.data || {};
+    const pins = normalizePins(data.data?.pins);
+
+    if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
+        if (pins.length > 0) return { state: 'completed', pins };
+        return {
+            state: 'pending',
+            providerRef: data.data?.reference || data.reference || reference,
+            message: data.message || 'PairGate transaction is pending'
+        };
+    }
+
+    const isOk = (data.code === 200 || data.status === 'success' || data.status === true)
+        && pins.length > 0;
+
+    if (!isOk) {
+        const err = new Error(data.message || data.data?.message || 'PairGate rejected the request');
+        err.retryable = true;
+        throw err;
+    }
+
+    return { state: 'completed', pins };
+}
+
+async function tryWisePay({ networkId, qty, denomination, reference }) {
+    const apiKey = process.env.WISEPAY_API_KEY?.trim();
+    if (!apiKey) {
+        const err = new Error('WISEPAY_API_KEY not configured');
+        err.retryable = true;
+        throw err;
+    }
+
+    const response = await axios.post(
+        'https://wisepay.com.ng/api/live/v1/topup/recharge-card',
+        {
+            network: networkId,
+            denomination: String(denomination),
+            quantity: String(qty),
+            reference
+        },
+        {
+            headers: {
+                Authorization: `Bearer ${apiKey}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            timeout: 60000
+        }
+    );
+
+    const data = response.data || {};
+    const pins = normalizePins(data.data?.pins);
+
+    if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
+        if (pins.length > 0) return { state: 'completed', pins };
+        return {
+            state: 'pending',
+            providerRef: data.data?.reference || data.reference || reference,
+            message: data.data?.message || data.message || 'WisePay transaction is pending'
+        };
+    }
+
+    if (!(data.status === true && data.code === 200 && pins.length > 0)) {
+        const err = new Error(data.data?.message || data.message || 'WisePay rejected the request');
+        err.retryable = true;
+        throw err;
+    }
+
+    return { state: 'completed', pins };
+}
+
+async function tryVtuNaija({ networkId, qty, denomination, brandName, reference }) {
+    const apiKey = process.env.VTUNAIJA_API_KEY?.trim();
+    if (!apiKey) {
+        const err = new Error('VTUNAIJA_API_KEY not configured');
+        err.retryable = true;
+        throw err;
+    }
+
+    const response = await axios.post(
+        'https://vtunaija.com.ng/api/rechargepin/',
+        {
+            network: networkId,
+            network_amount: String(denomination),
+            quantity: String(qty),
+            name_on_card: brandName,
+            'request-id': reference
+        },
+        {
+            headers: {
+                Authorization: `Token ${apiKey}`,
+                'Content-Type': 'application/json',
+                Accept: 'application/json'
+            },
+            timeout: 60000
+        }
+    );
+
+    const data = response.data || {};
+    const statusVal = data.status || data.Status;
+    const pins = Array.isArray(data.data?.pins)
+        ? normalizePins(data.data.pins)
+        : parseCsvPins(data.pin, data.serial);
+
+    if (isPendingStatus(statusVal)) {
+        if (pins.length > 0) return { state: 'completed', pins };
+        return {
+            state: 'pending',
+            providerRef: data.id || data.ident || data.transaction_internal_id || reference,
+            message: data.api_response || 'Pending Recharge Card Purchase, transaction pending'
+        };
+    }
+
+    const statusStr = String(statusVal || '').toLowerCase();
+    const isSuccess = statusStr === 'success' || statusStr === 'successful';
+
+    if (!isSuccess || pins.length === 0) {
+        const err = new Error(data.message || data.api_response || 'VTU Naija rejected the request');
+        err.retryable = true;
+        throw err;
+    }
+
+    return { state: 'completed', pins };
+}
+
 // Handles: POST /api/rechargepin/generate
 router.post('/generate', async (req, res) => {
-    const { uid, network, amount, qty, brandName } = req.body;
+    const { uid, network, amount, qty, brandName, idempotencyKey, requestId: bodyReqId } = req.body;
     const parsedAmt = parseFloat(amount);
-    const parsedQty = parseInt(qty);
+    const parsedQty = parseInt(qty, 10);
     const totalCost = parsedAmt * parsedQty;
-    const finalBrandValue = brandName || "Dnezerlinks";
+    const finalBrandValue = brandName || 'Dnezerlinks';
 
-    // Validate payload
     if (!uid || !network || isNaN(parsedAmt) || isNaN(parsedQty) || parsedQty < 1) {
-        return res.status(400).json({ success: false, error: 'Invalid request. Please check your details.' });
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid request. Please check your details.'
+        });
     }
 
-    // PairGate provider_id (lowercase slug)
-    const pairgateNetworkMap = {
-        'MTN': 'mtn',
-        'AIRTEL': 'airtel',
-        'GLO': 'glo',
-        '9MOBILE': '9mobile'
-    };
-    const pairgateProviderId = pairgateNetworkMap[String(network).toUpperCase()];
+    const upperNetwork = String(network).toUpperCase();
+    const pairgateProviderId = PAIRGATE_NETWORK_MAP[upperNetwork];
+    const wiseNetworkId = WISE_NETWORK_MAP[upperNetwork];
+    const vtuNaijaNetworkId = VTUNAIJA_NETWORK_MAP[upperNetwork];
 
-    // WisePay network mapping (kept for fallback)
-    // 1 = MTN, 2 = AIRTEL, 3 = GLO, 4 = 9MOBILE
-    const wiseNetworkMap = {
-        'MTN': '1',
-        'AIRTEL': '2',
-        'GLO': '3',
-        '9MOBILE': '4'
-    };
-    const wiseNetworkId = wiseNetworkMap[String(network).toUpperCase()];
-
-    if (!pairgateProviderId || !wiseNetworkId) {
-        return res.status(400).json({ success: false, error: 'Unsupported network selected.' });
+    if (!pairgateProviderId || !wiseNetworkId || !vtuNaijaNetworkId) {
+        return res.status(400).json({
+            success: false,
+            error: 'Unsupported network selected.'
+        });
     }
+
+    const clientKey = sanitizeKey(idempotencyKey || req.get('Idempotency-Key') || bodyReqId);
+    const requestId = clientKey
+        ? `${uid}__${clientKey}`
+        : `${uid}-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
 
     const db = admin.database();
     const userRef = db.ref(`users/${uid}`);
-    const requestId = `${uid}-${Date.now()}-${Math.floor(Math.random() * 1000000)}`;
+    const idemRef = db.ref(`idempotencyKeys/${requestId}`);
+
+    let balanceDeducted = false;
 
     try {
-        // 1. Pre-check balance
+        // 1. Claim idempotency record before charging
+        const claim = await idemRef.transaction(current => {
+            if (current !== null) return; // already claimed or completed
+            return {
+                uid,
+                state: 'in_progress',
+                amount: totalCost,
+                createdAt: Date.now()
+            };
+        });
+
+        if (!claim.committed) {
+            const snap = await idemRef.once('value');
+            const record = snap.val() || {};
+
+            if (record.state === 'completed' && record.response) {
+                return res.status(record.httpStatus || 200).json(record.response);
+            }
+            if (record.state === 'pending' && record.response) {
+                return res.status(record.httpStatus || 202).json(record.response);
+            }
+            if (record.state === 'failed' && record.response) {
+                return res.status(record.httpStatus || 400).json(record.response);
+            }
+            return res.status(409).json({
+                success: false,
+                status: 'in_progress',
+                reference: requestId,
+                error: 'A request with this reference is already being processed.'
+            });
+        }
+
+        // 2. Pre-check & deduct balance atomically
         const balSnap = await userRef.child('balance').once('value');
         const liveServerBalance = balSnap.val();
 
         if (liveServerBalance === null) {
-            console.error("Balance node missing for UID:", uid);
-            return res.status(400).json({
+            const failPayload = {
                 success: false,
-                error: "Unable to process request at the moment. Please try again."
-            });
+                error: 'Unable to process request at the moment. Please try again.'
+            };
+            await idemRef.update({ state: 'failed', httpStatus: 400, response: failPayload, updatedAt: Date.now() });
+            return res.status(400).json(failPayload);
         }
 
-        // 2. Deduct balance safely
-        const transactionResult = await userRef.child('balance').transaction((currentBal) => {
-            if (currentBal === null) {
-                return Number(liveServerBalance) - totalCost;
-            }
-            const numericBalance = Number(currentBal);
-            if (isNaN(numericBalance) || numericBalance < totalCost) {
+        const transactionResult = await userRef.child('balance').transaction(currentBal => {
+            const base = currentBal === null ? Number(liveServerBalance) : Number(currentBal);
+            if (isNaN(base) || base < totalCost) {
                 return; // abort
             }
-            return numericBalance - totalCost;
+            return base - totalCost;
         });
 
         if (!transactionResult.committed) {
-            return res.status(400).json({
+            const failPayload = {
                 success: false,
                 error: `Insufficient Balance. You need ₦${totalCost.toLocaleString()}`
-            });
+            };
+            await idemRef.update({ state: 'failed', httpStatus: 400, response: failPayload, updatedAt: Date.now() });
+            return res.status(400).json(failPayload);
         }
+        balanceDeducted = true;
 
-        // ============================================
-        // 3. TRY PAIRGATE FIRST
-        // ============================================
-        let pinsGenerated = [];
+        // 3. Route providers by quantity
+        const providerQueue = parsedQty > 9
+            ? ['VTUNaija', 'PairGate', 'WisePay']
+            : ['PairGate', 'WisePay'];
+
+        const runners = {
+            VTUNaija: () => tryVtuNaija({
+                networkId: vtuNaijaNetworkId,
+                qty: parsedQty,
+                denomination: parsedAmt,
+                brandName: finalBrandValue,
+                reference: requestId
+            }),
+            PairGate: () => tryPairGate({
+                providerId: pairgateProviderId,
+                qty: parsedQty,
+                denomination: parsedAmt,
+                reference: requestId
+            }),
+            WisePay: () => tryWisePay({
+                networkId: wiseNetworkId,
+                qty: parsedQty,
+                denomination: parsedAmt,
+                reference: requestId
+            })
+        };
+
+        let result = null;
         let providerUsed = null;
-        let providerError = null;
 
-        try {
-            const pairgateKey = process.env.PAIRGATE_API_KEY?.trim();
-
-            if (!pairgateKey) {
-                throw new Error("PAIRGATE_API_KEY not configured");
-            }
-
-            const pairResponse = await axios.post(
-                'https://pairgate.com/api/v1/epin/purchase',
-                {
-                    provider_id: pairgateProviderId,
-                    quantity: parsedQty,
-                    denomination: parsedAmt,
-                    reference: requestId
-                },
-                {
-                    headers: {
-                        'Authorization': `Bearer ${pairgateKey}`,
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    timeout: 60000
-                }
-            );
-
-            const data = pairResponse.data || {};
-
-            if (
-                (data.code === 200 || data.status === 'success' || data.status === true) &&
-                data.data?.pins &&
-                Array.isArray(data.data.pins)
-            ) {
-                pinsGenerated = data.data.pins.map(item => ({
-                    pin: String(item.pin || '').trim(),
-                    serial: String(item.serial || item.sn || 'N/A').trim()
-                })).filter(p => p.pin !== "");
-
-                if (pinsGenerated.length > 0) {
-                    providerUsed = "PairGate";
-                } else {
-                    throw new Error("PairGate returned empty pins");
-                }
-            } else {
-                throw new Error(data.message || data.data?.message || "PairGate rejected the request");
-            }
-
-        } catch (pairError) {
-            console.error("🔥 PairGate failed:", pairError.message);
-            if (pairError.response) {
-                console.error("PairGate status:", pairError.response.status);
-                console.error("PairGate response:", JSON.stringify(pairError.response.data, null, 2));
-            }
-            providerError = pairError.response?.data?.message
-                || pairError.response?.data?.data?.message
-                || pairError.message;
-        }
-
-        // ============================================
-        // 4. FALLBACK TO WISEPAY IF PAIRGATE FAILED
-        // ============================================
-        if (!providerUsed) {
+        for (const providerName of providerQueue) {
             try {
-                const wisePayKey = process.env.WISEPAY_API_KEY?.trim();
+                const outcome = await runners[providerName]();
+                providerUsed = providerName;
 
-                if (!wisePayKey) {
-                    throw new Error("WISEPAY_API_KEY not configured");
+                if (outcome.state === 'pending') {
+                    result = outcome;
+                    break; // do NOT fall through to another provider on pending
                 }
 
-                const wiseResponse = await axios.post(
-                    'https://wisepay.com.ng/api/live/v1/topup/recharge-card',
-                    {
-                        network: wiseNetworkId,
-                        denomination: String(parsedAmt),
-                        quantity: String(parsedQty),
-                        reference: requestId
-                    },
-                    {
-                        headers: {
-                            'Authorization': `Bearer ${wisePayKey}`,
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        timeout: 60000
-                    }
-                );
-
-                const data = wiseResponse.data || {};
-
-                if (data.status === true && data.code === 200 && data.data?.pins) {
-                    pinsGenerated = data.data.pins.map(item => ({
-                        pin: String(item.pin || '').trim(),
-                        serial: String(item.sn || item.serial || 'N/A').trim()
-                    })).filter(p => p.pin !== "");
-
-                    if (pinsGenerated.length > 0) {
-                        providerUsed = "WisePay";
-                    } else {
-                        throw new Error("WisePay returned empty pins");
-                    }
-                } else {
-                    throw new Error(data.data?.message || data.message || "WisePay rejected the request");
+                result = outcome;
+                break;
+            } catch (err) {
+                console.error(`🔥 ${providerName} failed:`, err.message);
+                if (err.response) {
+                    console.error(`${providerName} status:`, err.response.status);
+                    console.error(`${providerName} response:`, JSON.stringify(err.response.data, null, 2));
                 }
-
-            } catch (wiseError) {
-                console.error("🔥 WisePay also failed:", wiseError.message);
-                if (wiseError.response) {
-                    console.error("WisePay status:", wiseError.response.status);
-                    console.error("WisePay response:", JSON.stringify(wiseError.response.data, null, 2));
-                }
-
-                // Both providers failed → Refund
-                await userRef.child('balance').transaction((currentBal) => {
-                    const currentNumericBal = currentBal === null ? 0 : Number(currentBal);
-                    return currentNumericBal + totalCost;
-                });
-
-                return res.status(502).json({
-                    success: false,
-                    error: "Unable to generate PINs at the moment. Your funds have been refunded. Please try again later."
-                });
             }
         }
 
-        // ============================================
-        // 5. SUCCESS - Log transaction
-        // ============================================
+        // 4. Handle pending provider response (keep balance held, do not refund)
+        if (result && result.state === 'pending') {
+            const txRef = db.ref(`transactions/${uid}`).push();
+            await txRef.set({
+                type: 'debit',
+                service: 'Recharge PIN',
+                description: `${network} ₦${parsedAmt} x ${parsedQty}`,
+                amount: totalCost,
+                status: 'pending',
+                timestamp: Date.now(),
+                date: new Date().toLocaleString(),
+                reference: requestId,
+                providerRef: result.providerRef,
+                brandName: finalBrandValue,
+                network,
+                provider: providerUsed
+            });
+
+            const pendingPayload = {
+                success: false,
+                status: 'pending',
+                reference: requestId,
+                message: 'Your PIN generation is pending confirmation. Your balance is held and will not be double-charged.'
+            };
+
+            await idemRef.update({
+                state: 'pending',
+                httpStatus: 202,
+                txKey: txRef.key,
+                provider: providerUsed,
+                providerRef: result.providerRef,
+                response: pendingPayload,
+                updatedAt: Date.now()
+            });
+
+            return res.status(202).json(pendingPayload);
+        }
+
+        // 5. All providers failed -> refund once
+        if (!result || result.state !== 'completed') {
+            await refundOnce(db, uid, requestId, totalCost);
+
+            const failPayload = {
+                success: false,
+                error: 'Unable to generate PINs at the moment. Your funds have been refunded. Please try again later.'
+            };
+
+            await idemRef.update({
+                state: 'failed',
+                httpStatus: 502,
+                refunded: true,
+                response: failPayload,
+                updatedAt: Date.now()
+            });
+
+            return res.status(502).json(failPayload);
+        }
+
+        // 6. Completed -> log transaction & cache idempotent response
         const txRef = db.ref(`transactions/${uid}`).push();
         await txRef.set({
             type: 'debit',
@@ -218,27 +452,51 @@ router.post('/generate', async (req, res) => {
             timestamp: Date.now(),
             date: new Date().toLocaleString(),
             reference: requestId,
-            pins: pinsGenerated,
+            pins: result.pins,
             brandName: finalBrandValue,
-            network: network,
+            network,
             provider: providerUsed
         });
 
-        return res.status(200).json({
+        const successPayload = {
             success: true,
-            message: "PINs Generated Successfully!",
-            pins: pinsGenerated,
-            network: network,
+            message: 'PINs Generated Successfully!',
+            reference: requestId,
+            pins: result.pins,
+            network,
             amount: parsedAmt,
             brandName: finalBrandValue
             // provider intentionally hidden from user
+        };
+
+        await idemRef.update({
+            state: 'completed',
+            httpStatus: 200,
+            txKey: txRef.key,
+            provider: providerUsed,
+            response: successPayload,
+            updatedAt: Date.now()
         });
 
+        return res.status(200).json(successPayload);
     } catch (rootError) {
-        console.error("Critical System failure:", rootError);
+        console.error('Critical System failure:', rootError);
+
+        if (balanceDeducted) {
+            // Only release the lock as failed if you also reconcile/refund;
+            // if an unknown timeout occurred, keep state as in_progress/pending for manual/cron audit.
+            await idemRef.update({
+                state: 'pending_review',
+                updatedAt: Date.now()
+            }).catch(() => {});
+        } else {
+            await idemRef.remove().catch(() => {});
+        }
+
         return res.status(500).json({
             success: false,
-            error: "Something went wrong. Please try again later."
+            reference: requestId,
+            error: 'Something went wrong. Please try again later.'
         });
     }
 });
