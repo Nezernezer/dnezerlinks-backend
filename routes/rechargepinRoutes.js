@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const admin = require('firebase-admin');
 const axios = require('axios');
+const crypto = require('crypto');
 
 const PAIRGATE_NETWORK_MAP = {
     MTN: 'mtn',
@@ -30,6 +31,13 @@ function sanitizeKey(raw) {
     if (!raw || typeof raw !== 'string') return null;
     const cleaned = raw.trim().replace(/[.#$[\]/]/g, '_');
     return cleaned.length >= 6 && cleaned.length <= 128 ? cleaned : null;
+}
+
+// Deterministic <= 30-char reference for providers with strict length limits (e.g., WisePay)
+function makeShortRef(prefix, seed) {
+    const hash = crypto.createHash('sha1').update(String(seed)).digest('hex').slice(0, 14);
+    const cleanPrefix = String(prefix || 'REF').replace(/[^A-Za-z0-9]/g, '').slice(0, 4) || 'REF';
+    return `${cleanPrefix}-${hash}`.slice(0, 30);
 }
 
 function parseCsvPins(pinCsv, serialCsv) {
@@ -109,7 +117,7 @@ async function tryPairGate({ providerId, qty, denomination, reference }) {
     const pins = normalizePins(data.data?.pins);
 
     if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
-        if (pins.length > 0) return { state: 'completed', pins };
+        if (pins.length > 0) return { state: 'completed', pins, providerRef: data.data?.reference || reference };
         return {
             state: 'pending',
             providerRef: data.data?.reference || data.reference || reference,
@@ -126,7 +134,7 @@ async function tryPairGate({ providerId, qty, denomination, reference }) {
         throw err;
     }
 
-    return { state: 'completed', pins };
+    return { state: 'completed', pins, providerRef: data.data?.reference || reference };
 }
 
 async function tryWisePay({ networkId, qty, denomination, reference }) {
@@ -137,13 +145,15 @@ async function tryWisePay({ networkId, qty, denomination, reference }) {
         throw err;
     }
 
+    const wiseRef = makeShortRef('WP', reference);
+
     const response = await axios.post(
         'https://wisepay.com.ng/api/live/v1/topup/recharge-card',
         {
             network: networkId,
             denomination: String(denomination),
             quantity: String(qty),
-            reference
+            reference: wiseRef
         },
         {
             headers: {
@@ -159,10 +169,10 @@ async function tryWisePay({ networkId, qty, denomination, reference }) {
     const pins = normalizePins(data.data?.pins);
 
     if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
-        if (pins.length > 0) return { state: 'completed', pins };
+        if (pins.length > 0) return { state: 'completed', pins, providerRef: wiseRef };
         return {
             state: 'pending',
-            providerRef: data.data?.reference || data.reference || reference,
+            providerRef: data.data?.reference || data.reference || wiseRef,
             message: data.data?.message || data.message || 'WisePay transaction is pending'
         };
     }
@@ -173,7 +183,7 @@ async function tryWisePay({ networkId, qty, denomination, reference }) {
         throw err;
     }
 
-    return { state: 'completed', pins };
+    return { state: 'completed', pins, providerRef: wiseRef };
 }
 
 async function tryVtuNaija({ networkId, qty, denomination, brandName, reference }) {
@@ -210,7 +220,13 @@ async function tryVtuNaija({ networkId, qty, denomination, brandName, reference 
         : parseCsvPins(data.pin, data.serial);
 
     if (isPendingStatus(statusVal)) {
-        if (pins.length > 0) return { state: 'completed', pins };
+        if (pins.length > 0) {
+            return {
+                state: 'completed',
+                pins,
+                providerRef: data.id || data.ident || data.transaction_internal_id || reference
+            };
+        }
         return {
             state: 'pending',
             providerRef: data.id || data.ident || data.transaction_internal_id || reference,
@@ -227,7 +243,11 @@ async function tryVtuNaija({ networkId, qty, denomination, brandName, reference 
         throw err;
     }
 
-    return { state: 'completed', pins };
+    return {
+        state: 'completed',
+        pins,
+        providerRef: data.id || data.ident || data.transaction_internal_id || reference
+    };
 }
 
 // Handles: POST /api/rechargepin/generate
@@ -452,6 +472,7 @@ router.post('/generate', async (req, res) => {
             timestamp: Date.now(),
             date: new Date().toLocaleString(),
             reference: requestId,
+            providerRef: result.providerRef,
             pins: result.pins,
             brandName: finalBrandValue,
             network,
@@ -474,6 +495,7 @@ router.post('/generate', async (req, res) => {
             httpStatus: 200,
             txKey: txRef.key,
             provider: providerUsed,
+            providerRef: result.providerRef,
             response: successPayload,
             updatedAt: Date.now()
         });
@@ -483,8 +505,6 @@ router.post('/generate', async (req, res) => {
         console.error('Critical System failure:', rootError);
 
         if (balanceDeducted) {
-            // Only release the lock as failed if you also reconcile/refund;
-            // if an unknown timeout occurred, keep state as in_progress/pending for manual/cron audit.
             await idemRef.update({
                 state: 'pending_review',
                 updatedAt: Date.now()
