@@ -87,6 +87,42 @@ function isPendingStatus(value) {
     );
 }
 
+function resolveClubkonnectCredentials() {
+    const rawKey = process.env.CLUBKONNECT_API_KEY?.trim() || '';
+    const explicitUserId = process.env.CLUBKONNECT_USER_ID?.trim() || '';
+
+    if (explicitUserId && rawKey) {
+        return { userId: explicitUserId, apiKey: rawKey };
+    }
+
+    // Optional combined format: USERID:APIKEY
+    if (rawKey.includes(':')) {
+        const [userId, ...rest] = rawKey.split(':');
+        const apiKey = rest.join(':').trim();
+        if (userId.trim() && apiKey) {
+            return { userId: userId.trim(), apiKey };
+        }
+    }
+
+    return null;
+}
+
+function sanitizeClubkonnectLogPayload(payload) {
+    if (!payload) return payload;
+    if (typeof payload === 'string') {
+        return payload
+            .replace(/([?&]APIKey=)[^&]+/gi, '$1[REDACTED]')
+            .replace(/([?&]UserID=)[^&]+/gi, '$1[REDACTED]');
+    }
+    if (typeof payload === 'object') {
+        const copy = { ...payload };
+        if (copy.APIKey) copy.APIKey = '[REDACTED]';
+        if (copy.UserID) copy.UserID = '[REDACTED]';
+        return copy;
+    }
+    return payload;
+}
+
 async function refundOnce(db, uid, requestId, totalCost) {
     const idemRef = db.ref(`idempotencyKeys/${requestId}`);
     const lock = await idemRef.child('refunded').transaction(current => {
@@ -268,19 +304,17 @@ async function tryVtuNaija({ networkId, qty, denomination, brandName, reference 
 }
 
 async function tryClubkonnect({ networkId, qty, denomination, reference }) {
-    const apiKey = process.env.CLUBKONNECT_API_KEY?.trim();
-    const userId = process.env.CLUBKONNECT_USER_ID?.trim();
-
-    if (!apiKey || !userId) {
-        const err = new Error('CLUBKONNECT_API_KEY or CLUBKONNECT_USER_ID not configured');
+    const creds = resolveClubkonnectCredentials();
+    if (!creds) {
+        const err = new Error('CLUBKONNECT_USER_ID or CLUBKONNECT_API_KEY not configured');
         err.retryable = true;
         throw err;
     }
 
     const response = await axios.get('https://www.nellobytesystems.com/APIEPINV1.asp', {
         params: {
-            UserID: userId,
-            APIKey: apiKey,
+            UserID: creds.userId,
+            APIKey: creds.apiKey,
             MobileNetwork: networkId,
             Value: String(denomination),
             Quantity: String(qty),
@@ -290,6 +324,8 @@ async function tryClubkonnect({ networkId, qty, denomination, reference }) {
     });
 
     const data = response.data || {};
+    console.error('Clubkonnect raw response:', JSON.stringify(sanitizeClubkonnectLogPayload(data)));
+
     const statusVal = data.status || data.Status || data.orderstatus;
     const providerRef = String(data.ORDER_ID || data.orderid || reference);
 
@@ -312,7 +348,14 @@ async function tryClubkonnect({ networkId, qty, denomination, reference }) {
         };
     }
 
-    const err = new Error(data.message || data.orderremark || data.status || 'Clubkonnect rejected the request');
+    const reason =
+        data.message ||
+        data.orderremark ||
+        data.status ||
+        data.Status ||
+        (typeof data === 'string' ? data : JSON.stringify(sanitizeClubkonnectLogPayload(data)));
+
+    const err = new Error(`Clubkonnect rejected the request: ${reason}`);
     err.retryable = true;
     throw err;
 }
@@ -420,7 +463,7 @@ router.post('/generate', async (req, res) => {
         }
         balanceDeducted = true;
 
-        // 3. Route providers by quantity (Clubkonnect as final fallback)
+        // 3. Route providers by quantity (VTU Naija kept for qty > 9; Clubkonnect as final fallback)
         const providerQueue = parsedQty > 9
             ? ['VTUNaija', 'PairGate', 'WisePay', 'Clubkonnect']
             : ['PairGate', 'WisePay', 'Clubkonnect'];
@@ -470,7 +513,7 @@ router.post('/generate', async (req, res) => {
                 break;
             } catch (err) {
                 console.error(`🔥 ${providerName} failed:`, err.message);
-                if (err.response) {
+                if (err.response && providerName !== 'Clubkonnect') {
                     console.error(`${providerName} status:`, err.response.status);
                     console.error(`${providerName} response:`, JSON.stringify(err.response.data, null, 2));
                 }
