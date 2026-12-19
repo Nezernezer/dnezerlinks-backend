@@ -27,6 +27,14 @@ const VTUNAIJA_NETWORK_MAP = {
     AIRTEL: '4'
 };
 
+// Clubkonnect (Nellobyte): 01 = MTN, 02 = Glo, 03 = 9mobile/Etisalat, 04 = Airtel
+const CLUBKONNECT_NETWORK_MAP = {
+    MTN: '01',
+    GLO: '02',
+    '9MOBILE': '03',
+    AIRTEL: '04'
+};
+
 function sanitizeKey(raw) {
     if (!raw || typeof raw !== 'string') return null;
     const cleaned = raw.trim().replace(/[.#$[\]/]/g, '_');
@@ -61,14 +69,22 @@ function normalizePins(rawPins) {
     return rawPins
         .map(item => ({
             pin: String(item.pin || '').trim(),
-            serial: String(item.serial || item.sn || 'N/A').trim()
+            serial: String(item.serial || item.sn || item.sno || 'N/A').trim()
         }))
         .filter(p => p.pin !== '');
 }
 
 function isPendingStatus(value) {
     const s = String(value || '').toLowerCase();
-    return s === 'processing' || s === 'pending' || s === 'queued';
+    return (
+        s === 'processing' ||
+        s === 'pending' ||
+        s === 'queued' ||
+        s === 'request_queued' ||
+        s === 'request_processing' ||
+        s === 'order_received' ||
+        s === 'order_onhold'
+    );
 }
 
 async function refundOnce(db, uid, requestId, totalCost) {
@@ -251,6 +267,56 @@ async function tryVtuNaija({ networkId, qty, denomination, brandName, reference 
     };
 }
 
+async function tryClubkonnect({ networkId, qty, denomination, reference }) {
+    const apiKey = process.env.CLUBKONNECT_API_KEY?.trim();
+    const userId = process.env.CLUBKONNECT_USER_ID?.trim();
+
+    if (!apiKey || !userId) {
+        const err = new Error('CLUBKONNECT_API_KEY or CLUBKONNECT_USER_ID not configured');
+        err.retryable = true;
+        throw err;
+    }
+
+    const response = await axios.get('https://www.nellobytesystems.com/APIEPINV1.asp', {
+        params: {
+            UserID: userId,
+            APIKey: apiKey,
+            MobileNetwork: networkId,
+            Value: String(denomination),
+            Quantity: String(qty),
+            RequestID: reference
+        },
+        timeout: 60000
+    });
+
+    const data = response.data || {};
+    const statusVal = data.status || data.Status || data.orderstatus;
+    const providerRef = String(data.ORDER_ID || data.orderid || reference);
+
+    const rawList = Array.isArray(data.TXN_EPIN)
+        ? data.TXN_EPIN
+        : Array.isArray(data.data?.pins)
+            ? data.data.pins
+            : [];
+    const pins = normalizePins(rawList);
+
+    if (pins.length > 0) {
+        return { state: 'completed', pins, providerRef };
+    }
+
+    if (isPendingStatus(statusVal)) {
+        return {
+            state: 'pending',
+            providerRef,
+            message: data.orderremark || data.message || 'Clubkonnect transaction is pending'
+        };
+    }
+
+    const err = new Error(data.message || data.orderremark || data.status || 'Clubkonnect rejected the request');
+    err.retryable = true;
+    throw err;
+}
+
 // Handles: POST /api/rechargepin/generate
 router.post('/generate', async (req, res) => {
     const { uid, network, amount, qty, brandName, idempotencyKey, requestId: bodyReqId } = req.body;
@@ -270,8 +336,9 @@ router.post('/generate', async (req, res) => {
     const pairgateProviderId = PAIRGATE_NETWORK_MAP[upperNetwork];
     const wiseNetworkId = WISE_NETWORK_MAP[upperNetwork];
     const vtuNaijaNetworkId = VTUNAIJA_NETWORK_MAP[upperNetwork];
+    const clubkonnectNetworkId = CLUBKONNECT_NETWORK_MAP[upperNetwork];
 
-    if (!pairgateProviderId || !wiseNetworkId || !vtuNaijaNetworkId) {
+    if (!pairgateProviderId || !wiseNetworkId || !vtuNaijaNetworkId || !clubkonnectNetworkId) {
         return res.status(400).json({
             success: false,
             error: 'Unsupported network selected.'
@@ -353,10 +420,10 @@ router.post('/generate', async (req, res) => {
         }
         balanceDeducted = true;
 
-        // 3. Route providers by quantity
+        // 3. Route providers by quantity (Clubkonnect as final fallback)
         const providerQueue = parsedQty > 9
-            ? ['VTUNaija', 'PairGate', 'WisePay']
-            : ['PairGate', 'WisePay'];
+            ? ['VTUNaija', 'PairGate', 'WisePay', 'Clubkonnect']
+            : ['PairGate', 'WisePay', 'Clubkonnect'];
 
         const runners = {
             VTUNaija: () => tryVtuNaija({
@@ -374,6 +441,12 @@ router.post('/generate', async (req, res) => {
             }),
             WisePay: () => tryWisePay({
                 networkId: wiseNetworkId,
+                qty: parsedQty,
+                denomination: parsedAmt,
+                reference: requestId
+            }),
+            Clubkonnect: () => tryClubkonnect({
+                networkId: clubkonnectNetworkId,
                 qty: parsedQty,
                 denomination: parsedAmt,
                 reference: requestId
