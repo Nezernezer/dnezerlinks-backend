@@ -79,6 +79,23 @@ async function resolveAdminContext(req) {
     };
 }
 
+function resolveClubkonnectCredentials() {
+    const rawKey = process.env.CLUBKONNECT_API_KEY?.trim() || '';
+    const explicitUserId = process.env.CLUBKONNECT_USER_ID?.trim() || '';
+
+    if (explicitUserId && rawKey) {
+        return { userId: explicitUserId, apiKey: rawKey };
+    }
+    if (rawKey.includes(':')) {
+        const [userId, ...rest] = rawKey.split(':');
+        const apiKey = rest.join(':').trim();
+        if (userId.trim() && apiKey) {
+            return { userId: userId.trim(), apiKey };
+        }
+    }
+    return null;
+}
+
 // Maps to: GET /api/admin/verify-status
 router.get('/verify-status', async (req, res) => {
     try {
@@ -255,6 +272,69 @@ router.get('/balance/wisepay', async (req, res) => {
 
     } catch (err) {
         console.error("WisePay balance error:", err.response?.data || err.message);
+        return res.status(500).json({
+            success: false,
+            error: err.response?.data || err.message
+        });
+    }
+});
+
+// GET /api/admin/balance/clubkonnect
+router.get('/balance/clubkonnect', async (req, res) => {
+    try {
+        const ctx = await resolveAdminContext(req);
+        if (!ctx.ok) {
+            return res.status(ctx.status).json({ error: ctx.error });
+        }
+
+        if (!ctx.isMaster) {
+            return res.status(403).json({ error: "Access Denied" });
+        }
+
+        const creds = resolveClubkonnectCredentials();
+        if (!creds) {
+            return res.status(500).json({
+                success: false,
+                error: "CLUBKONNECT_USER_ID or CLUBKONNECT_API_KEY not configured"
+            });
+        }
+
+        const response = await axios.get('https://www.nellobytesystems.com/APIWalletBalanceV1.asp', {
+            params: {
+                UserID: creds.userId,
+                APIKey: creds.apiKey
+            },
+            timeout: 15000
+        });
+
+        const data = response.data || {};
+        console.log("Clubkonnect raw response:", JSON.stringify({
+            ...data,
+            APIKey: data.APIKey ? '[REDACTED]' : undefined
+        }));
+
+        const rawBalance = data.balance
+                       ?? data.wallet_balance
+                       ?? data.walletbalance
+                       ?? data.Balance
+                       ?? 0;
+
+        const balance = parseFloat(String(rawBalance).replace(/,/g, ''));
+        if (Number.isNaN(balance)) {
+            return res.status(502).json({
+                success: false,
+                error: "Unexpected Clubkonnect balance response"
+            });
+        }
+
+        return res.json({
+            success: true,
+            balance,
+            unit: 'NGN'
+        });
+
+    } catch (err) {
+        console.error("Clubkonnect balance error:", err.response?.data || err.message);
         return res.status(500).json({
             success: false,
             error: err.response?.data || err.message
