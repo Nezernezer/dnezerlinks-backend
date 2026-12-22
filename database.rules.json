@@ -1,12 +1,10 @@
 {
   "rules": {
-    // 1. MASTER ADMIN GLOBAL FALLBACKS (Absolute control at root)
     ".read": "auth != null && auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2'",
     ".write": "auth != null && auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2'",
 
     "admin_roles": {
       "$uid": {
-        // Sub-admins can read their own assigned privileges node; Master Admin controls all
         ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2')",
         ".write": "auth != null && auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2'"
       }
@@ -14,20 +12,16 @@
 
     "users": {
       ".indexOn": ["email", "kyc_status"],
-      // Allow structural path reading if Master or any valid operational Sub-Admin
-      ".read": "auth != null && (auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)",
-      
+      ".read": "auth != null && (auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canDeleteUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPin').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPassword').val() == true || root.child('admin_roles').child(auth.uid).child('canResetProfile').val() == true || root.child('admin_roles').child(auth.uid).child('canResetKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canBlockUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canSuspendUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canFreezeActivities').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true || root.child('admin_roles').child(auth.uid).child('canViewHistory').val() == true)",
       "$uid": {
-        // Profile owners, Master, or authorized sub-admins can read profile details
-        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)",
-        // Profile owners, Master, or authorized sub-admins can write profile details
-        ".write": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)"
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canDeleteUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPin').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPassword').val() == true || root.child('admin_roles').child(auth.uid).child('canResetProfile').val() == true || root.child('admin_roles').child(auth.uid).child('canResetKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canBlockUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canSuspendUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canFreezeActivities').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true || root.child('admin_roles').child(auth.uid).child('canViewHistory').val() == true)",
+        ".write": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canResetProfile').val() == true || root.child('admin_roles').child(auth.uid).child('canResetKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPin').val() == true)"
       }
     },
 
     "transactions": {
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)",
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canViewHistory').val() == true)",
         ".write": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)"
       }
     },
@@ -36,7 +30,7 @@
       ".read": "true",
       ".write": "auth != null && (auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true)"
     },
-    
+
     "system_settings": {
       ".read": "true",
       ".write": "auth != null && (auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true)"
@@ -44,9 +38,14 @@
 
     "notifications": {
       "$uid": {
-        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)",
-        ".write": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true)"
+        ".read": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true)",
+        ".write": "auth != null && (auth.uid == $uid || auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true)"
       }
+    },
+
+    "admin_activity_logs": {
+      ".read": "auth != null && (auth.uid == 'VCSNLSzYV2WsNG93mPE2ZtwdTna2' || root.child('admin_roles').child(auth.uid).child('isMaster').val() == true)",
+      ".write": "auth != null && (root.child('admin_roles').child(auth.uid).child('isMaster').val() == true || root.child('admin_roles').child(auth.uid).child('canBlockUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canSuspendUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canFreezeActivities').val() == true || root.child('admin_roles').child(auth.uid).child('canVerifyKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canManageWallets').val() == true || root.child('admin_roles').child(auth.uid).child('canDeleteUsers').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPin').val() == true || root.child('admin_roles').child(auth.uid).child('canResetPassword').val() == true || root.child('admin_roles').child(auth.uid).child('canResetProfile').val() == true || root.child('admin_roles').child(auth.uid).child('canResetKyc').val() == true || root.child('admin_roles').child(auth.uid).child('canBroadcast').val() == true)"
     }
   }
 }

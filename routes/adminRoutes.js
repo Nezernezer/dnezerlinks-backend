@@ -48,7 +48,7 @@ function buildHubButtons(isMaster, roles = {}) {
         verifications: hasUserMgmtRole,
         wallet: Boolean(roles.canManageWallets),
         broadcast: Boolean(roles.canBroadcast),
-        history: Boolean(roles.canViewHistory || roles.canManageWallets || roles.canVerifyKyc),
+        history: Boolean(roles.canViewHistory),
         roles: false,
         audit: false,
         acts: false,

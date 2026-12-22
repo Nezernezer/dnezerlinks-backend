@@ -468,8 +468,8 @@
         const canResetPin = isMaster || currentAdminRoles.canResetPin === true;
         const canBlockUsers = isMaster || currentAdminRoles.canBlockUsers === true;
         const canDeleteUsers = isMaster || currentAdminRoles.canDeleteUsers === true;
-        const canSuspendUsers = isMaster || currentAdminRoles.canSuspendUsers === true || canBlockUsers;
-        const canFreezeActivities = isMaster || currentAdminRoles.canFreezeActivities === true || canBlockUsers;
+        const canSuspendUsers = isMaster || currentAdminRoles.canSuspendUsers === true;
+        const canFreezeActivities = isMaster || currentAdminRoles.canFreezeActivities === true;
 
         uids.forEach(uid => {
             const u = usersData[uid];
