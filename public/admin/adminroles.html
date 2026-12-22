@@ -69,13 +69,39 @@
 
     let latestUsers = {};
     let latestRoles = {};
+    let syncStarted = false;
+
+    function isAccountRestricted(u = {}) {
+        const statusLower = String(u.account_status || '').trim().toLowerCase();
+        return (
+            statusLower === 'blocked' ||
+            statusLower === 'suspended' ||
+            statusLower === 'frozen' ||
+            u.activities_frozen === true ||
+            Number(u.suspended_until || 0) > Date.now()
+        );
+    }
 
     auth.onAuthStateChanged(user => {
-        if (!user) window.location.href = "../login.html";
-        else {
-            document.getElementById('authStatus').innerText = "Session Active ●";
-            startLiveSync();
+        if (!user) {
+            window.location.href = "../login.html";
+            return;
         }
+        db.ref(`users/${user.uid}`).once('value').then(snap => {
+            const u = snap.val() || {};
+            if (isAccountRestricted(u)) {
+                alert("Something went wrong, please contact customer support.");
+                window.location.href = "../login.html";
+                return;
+            }
+            document.getElementById('authStatus').innerText = "Session Active ●";
+            if (!syncStarted) {
+                syncStarted = true;
+                startLiveSync();
+            }
+        }).catch(() => {
+            window.location.href = "../login.html";
+        });
     });
 
     function startLiveSync() {
@@ -84,6 +110,11 @@
 
         db.ref('users').on('value', uSnap => {
             latestUsers = uSnap.val() || {};
+            if (auth.currentUser && isAccountRestricted(latestUsers[auth.currentUser.uid] || {})) {
+                alert("Something went wrong, please contact customer support.");
+                window.location.href = "../login.html";
+                return;
+            }
             render(latestUsers, latestRoles);
         });
 
@@ -126,6 +157,11 @@
 
     async function togglePrivilege(uid, roleId, val, inputEl) {
         if (!auth.currentUser) return;
+        if (isAccountRestricted(latestUsers[auth.currentUser.uid] || {})) {
+            alert("Something went wrong, please contact customer support.");
+            window.location.href = "../login.html";
+            return;
+        }
         const currentAdmin = auth.currentUser.uid;
         const adminRoles = latestRoles[currentAdmin] || {};
         const canManageRoles = (currentAdmin === MASTER_UID) || (adminRoles.isMaster === true);

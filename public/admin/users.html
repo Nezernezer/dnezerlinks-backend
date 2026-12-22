@@ -453,12 +453,33 @@
             .replace(/'/g, '&#39;');
     }
 
+    function isAccountRestricted(u = {}) {
+        const statusLower = String(u.account_status || '').trim().toLowerCase();
+        return (
+            statusLower === 'blocked' ||
+            statusLower === 'suspended' ||
+            statusLower === 'frozen' ||
+            u.activities_frozen === true ||
+            Number(u.suspended_until || 0) > Date.now()
+        );
+    }
+
     auth.onAuthStateChanged(user => {
         if (!user) { window.location.href = "../login.html"; return; }
         currentAdminUid = user.uid;
 
-        db.ref(`admin_roles/${user.uid}`).once('value').then(snap => {
-            currentAdminRoles = snap.val() || {};
+        Promise.all([
+            db.ref(`admin_roles/${user.uid}`).once('value'),
+            db.ref(`users/${user.uid}`).once('value')
+        ]).then(([roleSnap, userSnap]) => {
+            const adminUser = userSnap.val() || {};
+            if (isAccountRestricted(adminUser)) {
+                alert("Something went wrong, please contact customer support.");
+                window.location.href = "../login.html";
+                return;
+            }
+
+            currentAdminRoles = roleSnap.val() || {};
             const isMaster = (user.uid === MASTER_UID) || (currentAdminRoles.isMaster === true);
             const hasUserMgmtRole = Boolean(
                 currentAdminRoles.canVerifyKyc ||
@@ -490,6 +511,11 @@
     function startSync() {
         db.ref('users').on('value', snap => {
             usersData = snap.val() || {};
+            if (currentAdminUid && isAccountRestricted(usersData[currentAdminUid] || {})) {
+                alert("Something went wrong, please contact customer support.");
+                window.location.href = "../login.html";
+                return;
+            }
             render();
         });
     }
