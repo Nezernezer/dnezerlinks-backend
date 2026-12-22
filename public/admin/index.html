@@ -42,7 +42,7 @@
             border-radius: 12px;
             text-decoration: none;
             font-weight: bold;
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             min-height: 70px;
@@ -59,12 +59,13 @@
         .btn-broadcast { background: #2e7d32; }
         .btn-history { background: #607d8b; }
         .btn-acts { background: #7c3aed; color: white; }
+        .btn-balances { background: #00695c; color: white; }
         .btn-exit {
+            display: flex;
             background: #444;
             margin-top: 10px;
-            grid-column: 1 / -1; /* full width */
+            grid-column: 1 / -1;
         }
-        .btn-balances { background: #00695c; color: white; }
     </style>
 </head>
 <body>
@@ -73,14 +74,14 @@
         <div id="adminStatus">Verifying...</div>
     </div>
     <div class="grid">
-        <a href="users.html" id="nav-verifications" class="card" style="display: none;">Manage Verifications</a>
-        <a href="wallet.html" id="nav-wallet" class="card btn-wallet" style="display: none;">Wallet Manager</a>
-        <a href="broadcast.html" id="nav-broadcast" class="card btn-broadcast" style="display: none;">Broadcast & Marquee</a>
-        <a href="history.html" id="nav-history" class="card btn-history" style="display: none;">Transaction History</a>
-        <a href="adminroles.html" id="nav-roles" class="card btn-wallet" style="display: none;">Admin Privileges</a>
-        <a href="audit.html" id="nav-audit" class="card btn-history" style="background: #e91e63; display: none;">Audit History</a>
-        <button id="nav-acts" class="card btn-acts" style="display: none;" onclick="window.location.href='adminactivity.html'">Admin Acts</button>
-        <button id="nav-balances" class="card btn-balances" style="display: none;" onclick="window.location.href='balance.html'">Master balances</button>
+        <a href="users.html" id="nav-verifications" class="card">Manage Verifications</a>
+        <a href="wallet.html" id="nav-wallet" class="card btn-wallet">Wallet Manager</a>
+        <a href="broadcast.html" id="nav-broadcast" class="card btn-broadcast">Broadcast & Marquee</a>
+        <a href="history.html" id="nav-history" class="card btn-history">Transaction History</a>
+        <a href="adminroles.html" id="nav-roles" class="card btn-wallet">Admin Privileges</a>
+        <a href="audit.html" id="nav-audit" class="card btn-history" style="background: #e91e63;">Audit History</a>
+        <button id="nav-acts" class="card btn-acts" onclick="window.location.href='adminactivity.html'">Admin Acts</button>
+        <button id="nav-balances" class="card btn-balances" onclick="window.location.href='balance.html'">Master balances</button>
         <a href="../home.html" class="card btn-exit">Exit Admin</a>
     </div>
 
@@ -91,33 +92,149 @@
             databaseURL: "https://dnezerlinks-default-rtdb.firebaseio.com",
             projectId: "dnezerlinks"
         };
-        firebase.initializeApp(config);
+        if (!firebase.apps.length) {
+            firebase.initializeApp(config);
+        }
         const db = firebase.database();
         const auth = firebase.auth();
-        const MASTER_UID = "VCSNLSzYV2WsNG93mPE2ZtwdTna2";
+        const backendDomain = "https://dnezerlinks-backend.onrender.com";
 
-        auth.onAuthStateChanged(user => {
-            if (!user) { window.location.href = "../login.html"; return; }
+        const BUTTON_IDS = [
+            'nav-verifications',
+            'nav-wallet',
+            'nav-broadcast',
+            'nav-history',
+            'nav-roles',
+            'nav-audit',
+            'nav-acts',
+            'nav-balances'
+        ];
 
-            db.ref(`admin_roles/${user.uid}`).once('value').then(snap => {
+        function hideAllPrivilegedButtons() {
+            BUTTON_IDS.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
+
+        function showPrivilegedButtons(buttons = {}) {
+            hideAllPrivilegedButtons();
+
+            const visibilityMap = {
+                'nav-verifications': buttons.verifications === true,
+                'nav-wallet': buttons.wallet === true,
+                'nav-broadcast': buttons.broadcast === true,
+                'nav-history': buttons.history === true,
+                'nav-roles': buttons.roles === true,
+                'nav-audit': buttons.audit === true,
+                'nav-acts': buttons.acts === true,
+                'nav-balances': buttons.balances === true
+            };
+
+            Object.entries(visibilityMap).forEach(([id, allowed]) => {
+                if (allowed) {
+                    const el = document.getElementById(id);
+                    if (el) el.style.display = 'flex';
+                }
+            });
+        }
+
+        function buttonsFromRoles(roles = {}) {
+            if (roles.isMaster === true) {
+                return {
+                    verifications: true,
+                    wallet: true,
+                    broadcast: true,
+                    history: true,
+                    roles: true,
+                    audit: true,
+                    acts: true,
+                    balances: true
+                };
+            }
+
+            const hasUserMgmt = Boolean(
+                roles.canVerifyKyc ||
+                roles.canDeleteUsers ||
+                roles.canResetPin ||
+                roles.canResetPassword ||
+                roles.canResetProfile ||
+                roles.canResetKyc ||
+                roles.canBlockUsers
+            );
+
+            return {
+                verifications: hasUserMgmt,
+                wallet: roles.canManageWallets === true,
+                broadcast: roles.canBroadcast === true,
+                history: Boolean(
+                    roles.canViewHistory ||
+                    roles.canManageWallets ||
+                    roles.canVerifyKyc
+                ),
+                roles: false,
+                audit: false,
+                acts: false,
+                balances: false
+            };
+        }
+
+        auth.onAuthStateChanged(async user => {
+            hideAllPrivilegedButtons();
+
+            if (!user) {
+                window.location.href = "../login.html";
+                return;
+            }
+
+            try {
+                const idToken = await user.getIdToken(true);
+                const response = await fetch(`${backendDomain}/api/admin/verify-status`, {
+                    method: "GET",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer " + idToken
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.isAdmin && data.buttons) {
+                    document.getElementById('adminStatus').innerText = data.isMaster
+                        ? "● MASTER ACCESS GRANTED"
+                        : "● PRIVILEGED ACCESS GRANTED";
+                    showPrivilegedButtons(data.buttons);
+                    return;
+                }
+
+                if (response.status === 403) {
+                    window.location.href = "../home.html";
+                    return;
+                }
+            } catch (err) {
+                console.warn("Backend verify-status error, checking RTDB role fallback:", err);
+            }
+
+            // Fallback to the user's own admin_roles/<uid> node if backend was unreachable
+            try {
+                const snap = await db.ref(`admin_roles/${user.uid}`).once('value');
                 const roles = snap.val() || {};
-                const isMaster = (user.uid === MASTER_UID);
+                const hasAnyRole = roles.isMaster === true || Object.values(roles).some(v => v === true);
 
-                if (isMaster || Object.keys(roles).length > 0) {
-                    document.getElementById('adminStatus').innerText = "● ACCESS GRANTED";
-                    document.getElementById('nav-verifications').style.display = (isMaster || roles.canVerifyKyc) ? 'flex' : 'none';
-                    document.getElementById('nav-wallet').style.display = (isMaster || roles.canManageWallets) ? 'flex' : 'none';
-                    document.getElementById('nav-broadcast').style.display = (isMaster || roles.canBroadcast) ? 'flex' : 'none';
-                    document.getElementById('nav-history').style.display = (isMaster || roles.canVerifyKyc || roles.canManageWallets || roles.canBroadcast) ? 'flex' : 'none';
-                    document.getElementById('nav-roles').style.display = isMaster ? 'flex' : 'none';
-                    document.getElementById('nav-audit').style.display = isMaster ? 'flex' : 'none';
-                    document.getElementById('nav-acts').style.display = isMaster ? 'flex' : 'none';
-                    document.getElementById('nav-balances').style.display = isMaster ? 'flex' : 'none';
+                if (hasAnyRole) {
+                    document.getElementById('adminStatus').innerText = roles.isMaster === true
+                        ? "● MASTER ACCESS GRANTED"
+                        : "● PRIVILEGED ACCESS GRANTED";
+                    showPrivilegedButtons(buttonsFromRoles(roles));
                 } else {
                     window.location.href = "../home.html";
                 }
-            });
+            } catch (rtdbErr) {
+                console.error("Role verification failed:", rtdbErr);
+                document.getElementById('adminStatus').innerText = "Verification error";
+            }
         });
     </script>
 </body>
+</html>
 </html>

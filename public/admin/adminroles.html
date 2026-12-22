@@ -11,20 +11,20 @@
         :root { --primary: #0d47a1; --accent: #ffab00; --bg: #f4f7f6; --success: #2e7d32; --dark: #1e293b; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; padding: 0; }
         .wrapper { display: flex; flex-direction: column; height: 100vh; }
-        
+
         /* Restored Header Design */
         .brand-header { background: linear-gradient(135deg, var(--primary) 0%, #1565c0 100%); color: white; padding: 18px 20px; box-shadow: 0 4px 12px rgba(13, 71, 161, 0.25); flex-shrink: 0; }
         .back-hub-btn { color: rgba(255, 255, 255, 0.9); text-decoration: none; font-weight: 600; font-size: 13px; background: rgba(255, 255, 255, 0.15); padding: 6px 14px; border-radius: 20px; }
-        
+
         .content-area { padding: 20px 15px; flex-grow: 1; overflow-y: auto; }
         .user-card { background: white; padding: 16px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #e2e8f0; }
-        
+
         /* Compact Grid */
         .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
         .role-option { display: flex; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; padding: 6px; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: 600; color: #475569; }
         .role-option.active-role { background: #e8f5e9; border-color: #a5d6a7; color: var(--success); }
         .role-option input { margin-right: 4px; }
-        
+
         .btn-action { width: 100%; padding: 6px; border-radius: 6px; border: none; cursor: pointer; font-size: 10px; margin-top: 8px; font-weight: bold; }
     </style>
 </head>
@@ -50,9 +50,12 @@
         databaseURL: "https://dnezerlinks-default-rtdb.firebaseio.com",
         projectId: "dnezerlinks"
     };
-    firebase.initializeApp(config);
+    if (!firebase.apps.length) {
+        firebase.initializeApp(config);
+    }
     const db = firebase.database();
     const auth = firebase.auth();
+    const MASTER_UID = "VCSNLSzYV2WsNG93mPE2ZtwdTna2";
 
     const AVAILABLE_ROLES = [
         { id: 'isMaster', label: 'Master' }, { id: 'canVerifyKyc', label: 'KYC' },
@@ -60,8 +63,12 @@
         { id: 'canViewHistory', label: 'Audit' }, { id: 'canDeleteUsers', label: 'Delete' },
         { id: 'canResetPin', label: 'PIN' }, { id: 'canResetPassword', label: 'Pass' },
         { id: 'canResetProfile', label: 'Profile' }, { id: 'canResetKyc', label: 'ResetKYC' },
-        { id: 'canBlockUsers', label: 'Block' }
+        { id: 'canBlockUsers', label: 'Block' }, { id: 'canSuspendUsers', label: 'Suspend' },
+        { id: 'canFreezeActivities', label: 'Freeze' }
     ];
+
+    let latestUsers = {};
+    let latestRoles = {};
 
     auth.onAuthStateChanged(user => {
         if (!user) window.location.href = "../login.html";
@@ -72,44 +79,86 @@
     });
 
     function startLiveSync() {
+        db.ref('users').off();
+        db.ref('admin_roles').off();
+
         db.ref('users').on('value', uSnap => {
-            db.ref('admin_roles').on('value', rSnap => render(uSnap.val() || {}, rSnap.val() || {}));
+            latestUsers = uSnap.val() || {};
+            render(latestUsers, latestRoles);
+        });
+
+        db.ref('admin_roles').on('value', rSnap => {
+            latestRoles = rSnap.val() || {};
+            render(latestUsers, latestRoles);
         });
     }
 
     function render(users, allRoles) {
         const container = document.getElementById('usersContainer');
+        if (!auth.currentUser) return;
         const currentAdmin = auth.currentUser.uid;
         const adminRoles = allRoles[currentAdmin] || {};
+        const canManageRoles = (currentAdmin === MASTER_UID) || (adminRoles.isMaster === true);
         container.innerHTML = "";
 
         Object.keys(users).forEach(uid => {
-            const u = users[uid];
+            const u = users[uid] || {};
             const uRoles = allRoles[uid] || {};
-            
+            const searchBlob = `${u.name || ''} ${u.email || ''} ${uid}`.toLowerCase();
+
             let checkboxHtml = AVAILABLE_ROLES.map(role => `
                 <label class="role-option ${uRoles[role.id] ? 'active-role' : ''}">
-                    <input type="checkbox" ${uRoles[role.id] ? 'checked' : ''} onchange="togglePrivilege('${uid}', '${role.id}', this.checked)">
+                    <input type="checkbox" ${uRoles[role.id] ? 'checked' : ''} ${canManageRoles ? '' : 'disabled'} onchange="togglePrivilege('${uid}', '${role.id}', this.checked, this)">
                     ${role.label}
                 </label>
             `).join('');
 
             container.innerHTML += `
-                <div class="user-card" data-search="${(u.name || '').toLowerCase()}">
+                <div class="user-card" data-search="${searchBlob}">
                     <b style="font-size:13px;">${u.name || 'User'}</b><br><small style="font-size:9px; color:#999;">${uid}</small>
                     <div class="matrix-grid">${checkboxHtml}</div>
-                    ${adminRoles.canDeleteUsers ? `<button class="btn-action" style="background:#fee2e2; color:red;" onclick="deleteUser('${uid}')">DELETE</button>` : ''}
+                    ${(canManageRoles || adminRoles.canDeleteUsers) ? `<button class="btn-action" style="background:#fee2e2; color:red;" onclick="deleteUser('${uid}')">DELETE</button>` : ''}
                 </div>`;
         });
+
+        filterUsers();
     }
 
-    async function togglePrivilege(uid, roleId, val) { await db.ref(`admin_roles/${uid}/${roleId}`).set(val); }
-    async function deleteUser(uid) { if (confirm("Confirm permanent deletion?")) await db.ref('users/' + uid).remove(); }
+    async function togglePrivilege(uid, roleId, val, inputEl) {
+        if (!auth.currentUser) return;
+        const currentAdmin = auth.currentUser.uid;
+        const adminRoles = latestRoles[currentAdmin] || {};
+        const canManageRoles = (currentAdmin === MASTER_UID) || (adminRoles.isMaster === true);
+        if (!canManageRoles) {
+            alert("Only Master admins can modify role privileges.");
+            if (inputEl) inputEl.checked = !val;
+            return;
+        }
+        if (inputEl) inputEl.disabled = true;
+        try {
+            await db.ref(`admin_roles/${uid}/${roleId}`).set(val);
+        } catch (err) {
+            console.error("Failed to toggle privilege:", err);
+            alert("Could not save role update: " + err.message);
+            if (inputEl) inputEl.checked = !val;
+        } finally {
+            if (inputEl) inputEl.disabled = false;
+        }
+    }
+
+    async function deleteUser(uid) {
+        try {
+            if (confirm("Confirm permanent deletion?")) await db.ref('users/' + uid).remove();
+        } catch (err) {
+            console.error("Failed to delete user:", err);
+            alert("Could not delete user: " + err.message);
+        }
+    }
 
     function filterUsers() {
-        const term = document.getElementById('searchInput').value.toLowerCase();
+        const term = (document.getElementById('searchInput')?.value || '').toLowerCase();
         document.querySelectorAll('.user-card').forEach(c => {
-            c.style.display = c.getAttribute('data-search').includes(term) ? 'block' : 'none';
+            c.style.display = (c.getAttribute('data-search') || '').includes(term) ? 'block' : 'none';
         });
     }
 </script>

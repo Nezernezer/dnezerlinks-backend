@@ -324,6 +324,8 @@
         }
         .account-active { background: #e8f5e9; color: var(--success); }
         .account-blocked { background: #ffebee; color: var(--danger); }
+        .account-suspended { background: #fff3e0; color: #e65100; }
+        .account-frozen { background: #e0f7fa; color: #006064; }
 
         /* 3×3 Operations grid */
         .ops-section h4 {
@@ -368,6 +370,8 @@
         .btn-pass { background: #673ab7; }
         .btn-revert { background: #607d8b; }
         .btn-pin { background: #e91e63; }
+        .btn-susp { background: #ef6c00; }
+        .btn-freeze { background: #00695c; }
         .readonly-note {
             color: #94a3b8;
             font-style: italic;
@@ -425,7 +429,9 @@
         databaseURL: "https://dnezerlinks-default-rtdb.firebaseio.com",
         projectId: "dnezerlinks"
     };
-    firebase.initializeApp(config);
+    if (!firebase.apps.length) {
+        firebase.initializeApp(config);
+    }
     const db = firebase.database();
     const auth = firebase.auth();
     const MASTER_UID = "VCSNLSzYV2WsNG93mPE2ZtwdTna2";
@@ -436,6 +442,16 @@
     let currentAdminRoles = {};
     let currentAdminUid = null;
     let expandedUids = new Set();
+    let syncStarted = false;
+
+    function escapeHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
 
     auth.onAuthStateChanged(user => {
         if (!user) { window.location.href = "../login.html"; return; }
@@ -443,12 +459,26 @@
 
         db.ref(`admin_roles/${user.uid}`).once('value').then(snap => {
             currentAdminRoles = snap.val() || {};
-            const isMaster = (user.uid === MASTER_UID);
-            const hasAccess = (isMaster || currentAdminRoles.canVerifyKyc === true);
+            const isMaster = (user.uid === MASTER_UID) || (currentAdminRoles.isMaster === true);
+            const hasUserMgmtRole = Boolean(
+                currentAdminRoles.canVerifyKyc ||
+                currentAdminRoles.canDeleteUsers ||
+                currentAdminRoles.canResetPin ||
+                currentAdminRoles.canResetPassword ||
+                currentAdminRoles.canResetProfile ||
+                currentAdminRoles.canResetKyc ||
+                currentAdminRoles.canBlockUsers ||
+                currentAdminRoles.canSuspendUsers ||
+                currentAdminRoles.canFreezeActivities
+            );
+            const hasAccess = isMaster || hasUserMgmtRole;
 
             if (hasAccess) {
                 document.getElementById('stats').innerText = "Session Active ●";
-                startSync();
+                if (!syncStarted) {
+                    syncStarted = true;
+                    startSync();
+                }
             } else {
                 window.location.href = "index.html";
             }
@@ -549,11 +579,11 @@
         uids.sort((a, b) => {
             const userA = usersData[a] || {};
             const userB = usersData[b] || {};
-            
+
             // Prioritize joined, created_at, timestamp, or joined_at to grab the precise registration time
             const timeA = Number(userA.joined || userA.created_at || userA.timestamp || userA.joined_at || 0);
             const timeB = Number(userB.joined || userB.created_at || userB.timestamp || userB.joined_at || 0);
-            
+
             const nameA = (userA.name || '').toLowerCase();
             const nameB = (userB.name || '').toLowerCase();
 
@@ -569,40 +599,73 @@
             return 0;
         });
 
+        const isMaster = (currentAdminUid === MASTER_UID) || (currentAdminRoles.isMaster === true);
+        const canVerifyKyc = isMaster || currentAdminRoles.canVerifyKyc === true;
+        const canResetKyc = isMaster || currentAdminRoles.canResetKyc === true;
+        const canBroadcast = isMaster || currentAdminRoles.canBroadcast === true;
+        const canResetPassword = isMaster || currentAdminRoles.canResetPassword === true;
+        const canResetPin = isMaster || currentAdminRoles.canResetPin === true;
+        const canBlockUsers = isMaster || currentAdminRoles.canBlockUsers === true;
+        const canDeleteUsers = isMaster || currentAdminRoles.canDeleteUsers === true;
+        const canSuspendUsers = isMaster || currentAdminRoles.canSuspendUsers === true || canBlockUsers;
+        const canFreezeActivities = isMaster || currentAdminRoles.canFreezeActivities === true || canBlockUsers;
+
         uids.forEach(uid => {
             const u = usersData[uid];
             let status = u.kyc_status || 'NOT-SUBMITTED';
             if (currentFilter !== 'ALL' && status !== currentFilter) return;
             if (!matchesSearch(uid, u)) return;
             count++;
-            const isBlocked = u.account_status === 'blocked';
-            const isMaster = (currentAdminUid === MASTER_UID);
-            const accountStatus = u.account_status || 'active';
-            const accountClass = isBlocked ? 'account-blocked' : 'account-active';
+
+            const now = Date.now();
+            const suspendedUntil = Number(u.suspended_until || 0);
+            const isSuspended = suspendedUntil > now || String(u.account_status || '').trim().toLowerCase() === 'suspended';
+            const isFrozen = u.activities_frozen === true || String(u.account_status || '').trim().toLowerCase() === 'frozen';
+            const isBlocked = String(u.account_status || '').trim().toLowerCase() === 'blocked';
+            const accountStatus = isFrozen ? 'frozen' : (isSuspended ? 'suspended' : (u.account_status || 'active'));
+            const accountClass = isFrozen
+                ? 'account-frozen'
+                : (isSuspended ? 'account-suspended' : (isBlocked ? 'account-blocked' : 'account-active'));
             const isExpanded = expandedUids.has(uid);
 
             const kycPayload = u.verify || u.declined || u.not_submitted || {};
             const idType = u.id_type || kycPayload.id_type || 'N/A';
             const idNumber = u.id_number || kycPayload.id_number || 'N/A';
             const dob = u.dob || kycPayload.dob || 'N/A';
-            
+
             // Format registration / joined time cleanly
             const registrationTime = formatTimestamp(u.created_at || u.timestamp || u.joined_at || u.joined);
 
             let opsButtons = [];
-            if (isMaster || currentAdminRoles.canVerifyKyc) {
+            if (canVerifyKyc) {
                 opsButtons.push(`<button class="action-btn btn-v" onclick="event.stopPropagation(); approve('${uid}', this)">Verify</button>`);
                 opsButtons.push(`<button class="action-btn btn-d" onclick="event.stopPropagation(); decline('${uid}', this)">Decline</button>`);
+            }
+            if (canResetKyc || canVerifyKyc) {
                 opsButtons.push(`<button class="action-btn btn-revert" onclick="event.stopPropagation(); revertStatus('${uid}', this)">Revert</button>`);
             }
-            if (isMaster || currentAdminRoles.canBroadcast) {
+            if (canBroadcast) {
                 opsButtons.push(`<button class="action-btn btn-msg" onclick="event.stopPropagation(); sendMsg('${uid}', this)">Message</button>`);
             }
-            if (isMaster) {
+            if (canResetPassword) {
                 opsButtons.push(`<button class="action-btn btn-pass" onclick="event.stopPropagation(); resetPass('${u.email || ''}', '${uid}', this)">Pass Reset</button>`);
+            }
+            if (canResetPin) {
                 opsButtons.push(`<button class="action-btn btn-pin" onclick="event.stopPropagation(); resetPin('${uid}', this)">PIN Reset</button>`);
+            }
+            if (isMaster) {
                 opsButtons.push(`<button class="action-btn btn-timer" onclick="event.stopPropagation(); resetTimer('${uid}', this)">Timer</button>`);
+            }
+            if (canBlockUsers) {
                 opsButtons.push(`<button class="action-btn ${isBlocked ? 'btn-u' : 'btn-b'}" onclick="event.stopPropagation(); toggleB('${uid}', '${isBlocked ? 'active' : 'blocked'}', this)">${isBlocked ? 'Unblock' : 'Block'}</button>`);
+            }
+            if (canSuspendUsers) {
+                opsButtons.push(`<button class="action-btn ${isSuspended ? 'btn-u' : 'btn-susp'}" onclick="event.stopPropagation(); toggleSuspend('${uid}', ${isSuspended}, this)">${isSuspended ? 'Unsuspend' : 'Suspend'}</button>`);
+            }
+            if (canFreezeActivities) {
+                opsButtons.push(`<button class="action-btn ${isFrozen ? 'btn-u' : 'btn-freeze'}" onclick="event.stopPropagation(); toggleFreezeActivities('${uid}', ${isFrozen}, this)">${isFrozen ? 'Unfreeze' : 'Freeze'}</button>`);
+            }
+            if (canDeleteUsers) {
                 opsButtons.push(`<button class="action-btn btn-del" onclick="event.stopPropagation(); delAccount('${uid}', this)">Delete</button>`);
             }
 
@@ -611,20 +674,25 @@
                 : `<span class="readonly-note">Read-Only</span>`;
 
             const declineReason = u.kyc_decline_reason
-                ? `<div class="detail-row"><span class="label">Decline</span><span class="value" style="color:var(--danger)">${formatValue(u.kyc_decline_reason)}</span></div>`
+                ? `<div class="detail-row"><span class="label">Decline</span><span class="value" style="color:var(--danger)">${escapeHtml(formatValue(u.kyc_decline_reason))}</span></div>`
                 : '';
 
             const pinStatus = u.transaction_pin ? 'Set' : 'Not set';
             const lockoutInfo = u.lockout_until
                 ? formatTimestamp(u.lockout_until)
                 : 'None';
+            const suspensionInfo = isSuspended
+                ? (suspendedUntil > now ? `Until ${formatTimestamp(suspendedUntil)}` : 'Indefinite')
+                : 'None';
+            const freezeInfo = isFrozen ? 'Silent Freeze Active' : 'Normal';
             const loginAttempts = u.login_attempts != null ? u.login_attempts : 0;
 
             const knownKeys = new Set([
                 'name', 'email', 'kyc_status', 'id_type', 'id_number', 'dob',
                 'balance', 'account_status', 'transaction_pin', 'lockout_until',
                 'login_attempts', 'kyc_decline_reason', 'verify', 'declined', 'not_submitted',
-                'created_at', 'timestamp', 'joined_at', 'joined'
+                'created_at', 'timestamp', 'joined_at', 'joined',
+                'suspended_until', 'suspension_reason', 'activities_frozen', 'frozen_at'
             ]);
             let extraRows = '';
             Object.keys(u).forEach(key => {
@@ -637,7 +705,7 @@
                     } else {
                         displayVal = String(displayVal);
                     }
-                    extraRows += `<div class="detail-row"><span class="label">${key}</span><span class="value">${displayVal}</span></div>`;
+                    extraRows += `<div class="detail-row"><span class="label">${escapeHtml(key)}</span><span class="value">${escapeHtml(displayVal)}</span></div>`;
                 }
             });
 
@@ -645,8 +713,8 @@
             <div class="user-card ${isExpanded ? 'expanded' : ''}" id="card-${uid}">
                 <div class="user-summary" onclick="toggleExpand('${uid}', event)">
                     <div class="summary-main">
-                        <div class="summary-name">${formatValue(u.name, 'Unknown')}</div>
-                        <div class="summary-email">${formatValue(u.email, 'No email')}</div>
+                        <div class="summary-name">${escapeHtml(formatValue(u.name, 'Unknown'))}</div>
+                        <div class="summary-email">${escapeHtml(formatValue(u.email, 'No email'))}</div>
                     </div>
                     <div class="summary-meta">
                         <span class="summary-balance">₦${Number(u.balance || 0).toLocaleString()}</span>
@@ -658,21 +726,23 @@
                     <div class="details-grid">
                         <div class="detail-block">
                             <h4>Identity & KYC</h4>
-                            <div class="detail-row"><span class="label">ID Type</span><span class="value">${formatValue(idType)}</span></div>
-                            <div class="detail-row"><span class="label">ID No.</span><span class="value">${formatValue(idNumber)}</span></div>
-                            <div class="detail-row"><span class="label">DOB</span><span class="value dob-val">${formatValue(dob)}</span></div>
+                            <div class="detail-row"><span class="label">ID Type</span><span class="value">${escapeHtml(formatValue(idType))}</span></div>
+                            <div class="detail-row"><span class="label">ID No.</span><span class="value">${escapeHtml(formatValue(idNumber))}</span></div>
+                            <div class="detail-row"><span class="label">DOB</span><span class="value dob-val">${escapeHtml(formatValue(dob))}</span></div>
                             ${declineReason}
                             <div class="detail-row" style="margin-top:8px"><span class="label">UID</span></div>
-                            <span class="uid-box">${uid}</span>
+                            <span class="uid-box">${escapeHtml(uid)}</span>
                         </div>
                         <div class="detail-block">
                             <h4>Wallet & Account</h4>
                             <div class="detail-row"><span class="label">Balance</span><span class="value" style="font-weight:700;color:var(--primary)">₦${Number(u.balance || 0).toLocaleString()}</span></div>
-                            <div class="detail-row"><span class="label">Account</span><span class="value"><span class="account-badge ${accountClass}">${accountStatus}</span></span></div>
-                            <div class="detail-row"><span class="label">Registered</span><span class="value">${registrationTime}</span></div>
-                            <div class="detail-row"><span class="label">PIN</span><span class="value">${pinStatus}</span></div>
-                            <div class="detail-row"><span class="label">Attempts</span><span class="value">${loginAttempts}</span></div>
-                            <div class="detail-row"><span class="label">Lockout</span><span class="value">${lockoutInfo}</span></div>
+                            <div class="detail-row"><span class="label">Account</span><span class="value"><span class="account-badge ${accountClass}">${escapeHtml(accountStatus)}</span></span></div>
+                            <div class="detail-row"><span class="label">Suspension</span><span class="value">${escapeHtml(suspensionInfo)}</span></div>
+                            <div class="detail-row"><span class="label">Activities</span><span class="value">${escapeHtml(freezeInfo)}</span></div>
+                            <div class="detail-row"><span class="label">Registered</span><span class="value">${escapeHtml(registrationTime)}</span></div>
+                            <div class="detail-row"><span class="label">PIN</span><span class="value">${escapeHtml(pinStatus)}</span></div>
+                            <div class="detail-row"><span class="label">Attempts</span><span class="value">${escapeHtml(loginAttempts)}</span></div>
+                            <div class="detail-row"><span class="label">Lockout</span><span class="value">${escapeHtml(lockoutInfo)}</span></div>
                             ${extraRows}
                         </div>
                     </div>
@@ -705,6 +775,7 @@
 
             await userRef.update({
                 kyc_status: 'VERIFIED',
+                kyc_decline_reason: null,
                 verify: identityData,
                 not_submitted: null,
                 declined: null
@@ -717,8 +788,13 @@
     }
 
     async function decline(uid, btn) {
-        const reason = prompt("Reason for declining KYC:");
-        if (reason === null) return;
+        const rawReason = prompt("Reason for declining KYC:");
+        if (rawReason === null) return;
+        const reason = rawReason.trim();
+        if (!reason) {
+            alert("Please enter a valid reason for declining KYC.");
+            return;
+        }
         btn.disabled = true;
         try {
             const userRef = db.ref(`users/${uid}`);
@@ -753,6 +829,7 @@
 
             await userRef.update({
                 kyc_status: 'NOT-SUBMITTED',
+                kyc_decline_reason: null,
                 verify: null,
                 declined: null,
                 not_submitted: null,
@@ -835,8 +912,97 @@
         if (!confirm(`Are you sure you want to set account status to: ${targetState}?`)) return;
         btn.disabled = true;
         try {
-            await db.ref(`users/${uid}`).update({ account_status: targetState });
+            const updates = { account_status: targetState };
+            if (targetState === 'active') {
+                updates.suspended_until = null;
+                updates.activities_frozen = false;
+            }
+            await db.ref(`users/${uid}`).update(updates);
+            if (usersData[uid]) {
+                Object.assign(usersData[uid], updates);
+                render();
+            }
             await logAdminAction('TOGGLE ACCOUNT STATUS', uid, `Changed account status to ${targetState} for user ${uid}`);
+        } catch (e) {
+            alert("Error: " + e.message);
+            btn.disabled = false;
+        }
+    }
+
+    async function toggleSuspend(uid, currentlySuspended, btn) {
+        btn.disabled = true;
+        try {
+            if (currentlySuspended) {
+                if (!confirm("Lift suspension for this user?")) {
+                    btn.disabled = false;
+                    return;
+                }
+                await db.ref(`users/${uid}`).update({
+                    account_status: usersData[uid]?.activities_frozen ? 'frozen' : 'active',
+                    suspended_until: null,
+                    suspension_reason: null
+                });
+                await logAdminAction('UNSUSPEND USER', uid, `Removed temporary suspension for user ${uid}`);
+            } else {
+                const rawHours = prompt("Suspend for how many hours? (e.g. 24 for 1 day, 72 for 3 days, 168 for 7 days):");
+                if (rawHours === null) {
+                    btn.disabled = false;
+                    return;
+                }
+                const hours = parseFloat(rawHours);
+                if (!Number.isFinite(hours) || hours <= 0) {
+                    alert("Please enter a valid positive number of hours.");
+                    btn.disabled = false;
+                    return;
+                }
+                const reasonInput = prompt("Optional suspension reason (internal log):") || "";
+                const suspendedUntil = Date.now() + Math.round(hours * 3600 * 1000);
+                await db.ref(`users/${uid}`).update({
+                    account_status: 'suspended',
+                    suspended_until: suspendedUntil,
+                    suspension_reason: reasonInput.trim() || null
+                });
+                await logAdminAction(
+                    'SUSPEND USER',
+                    uid,
+                    `Suspended user ${uid} for ${hours} hour(s) until ${new Date(suspendedUntil).toLocaleString()}. Reason: ${reasonInput.trim() || 'N/A'}`
+                );
+                alert(`User suspended until ${new Date(suspendedUntil).toLocaleString()}.`);
+            }
+        } catch (e) {
+            alert("Error: " + e.message);
+            btn.disabled = false;
+        }
+    }
+
+    async function toggleFreezeActivities(uid, currentlyFrozen, btn) {
+        btn.disabled = true;
+        try {
+            if (currentlyFrozen) {
+                if (!confirm("Re-enable activities for this user? (No notification will be sent)")) {
+                    btn.disabled = false;
+                    return;
+                }
+                const nextStatus = (Number(usersData[uid]?.suspended_until || 0) > Date.now()) ? 'suspended' : 'active';
+                await db.ref(`users/${uid}`).update({
+                    activities_frozen: false,
+                    frozen_at: null,
+                    account_status: nextStatus
+                });
+                await logAdminAction('UNFREEZE ACTIVITIES', uid, `Silently re-enabled activities for user ${uid} (no notification sent)`);
+            } else {
+                if (!confirm("Stop ALL activities for this user silently (NO notification, webhook/funding credits still allowed)?")) {
+                    btn.disabled = false;
+                    return;
+                }
+                await db.ref(`users/${uid}`).update({
+                    activities_frozen: true,
+                    frozen_at: firebase.database.ServerValue.TIMESTAMP,
+                    account_status: 'frozen'
+                });
+                await logAdminAction('FREEZE ACTIVITIES', uid, `Silently stopped all activities for user ${uid} (no notification sent; webhook credits allowed)`);
+                alert("Activities frozen silently without notifying the user.");
+            }
         } catch (e) {
             alert("Error: " + e.message);
             btn.disabled = false;
@@ -849,6 +1015,10 @@
         try {
             await db.ref(`users/${uid}`).remove();
             await db.ref(`admin_roles/${uid}`).remove();
+            if (usersData[uid]) {
+                delete usersData[uid];
+                render();
+            }
             await logAdminAction('DELETE ACCOUNT', uid, `Permanently deleted user record and roles for ${uid}`);
         } catch (e) {
             alert("Error: " + e.message);
