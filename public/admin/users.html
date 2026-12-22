@@ -101,10 +101,7 @@
             margin-top: 12px;
             align-items: center;
         }
-        .search-wrap {
-            position: relative;
-            flex: 1;
-        }
+        .search-wrap { position: relative; flex: 1; }
         .search-wrap input {
             width: 100%;
             padding: 11px 14px 11px 40px;
@@ -117,12 +114,8 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
             transition: box-shadow 0.2s;
         }
-        .search-wrap input::placeholder {
-            color: #94a3b8;
-        }
-        .search-wrap input:focus {
-            box-shadow: 0 2px 12px rgba(0,0,0,0.18);
-        }
+        .search-wrap input::placeholder { color: #94a3b8; }
+        .search-wrap input:focus { box-shadow: 0 2px 12px rgba(0,0,0,0.18); }
         .search-wrap .search-icon {
             position: absolute;
             left: 13px;
@@ -144,18 +137,8 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
             cursor: pointer;
         }
-        .content-area {
-            padding: 16px 12px 40px;
-            max-width: 960px;
-            margin: 0 auto;
-        }
-
-        /* ---- User list cards ---- */
-        .user-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+        .content-area { padding: 16px 12px 40px; max-width: 960px; margin: 0 auto; }
+        .user-list { display: flex; flex-direction: column; gap: 10px; }
         .user-card {
             background: var(--surface);
             border: 1px solid var(--border);
@@ -164,15 +147,8 @@
             overflow: hidden;
             transition: box-shadow 0.2s ease, border-color 0.2s ease;
         }
-        .user-card:hover {
-            box-shadow: 0 4px 14px rgba(0,0,0,0.08);
-        }
-        .user-card.expanded {
-            border-color: #bfdbfe;
-            box-shadow: 0 4px 20px rgba(13, 71, 161, 0.12);
-        }
-
-        /* Compact summary row (always visible) */
+        .user-card:hover { box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
+        .user-card.expanded { border-color: #bfdbfe; box-shadow: 0 4px 20px rgba(13, 71, 161, 0.12); }
         .user-summary {
             display: flex;
             align-items: center;
@@ -182,44 +158,13 @@
             user-select: none;
             transition: background 0.15s ease;
         }
-        .user-summary:hover {
-            background: #f8fafc;
-        }
-        .user-card.expanded .user-summary {
-            background: #f0f7ff;
-            border-bottom: 1px solid #e0eefc;
-        }
-        .summary-main {
-            flex: 1;
-            min-width: 0;
-        }
-        .summary-name {
-            font-weight: 700;
-            font-size: 14px;
-            color: var(--text);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .summary-email {
-            font-size: 12px;
-            color: var(--muted);
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .summary-meta {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-shrink: 0;
-        }
-        .summary-balance {
-            font-weight: 700;
-            font-size: 13px;
-            color: var(--primary);
-            white-space: nowrap;
-        }
+        .user-summary:hover { background: #f8fafc; }
+        .user-card.expanded .user-summary { background: #f0f7ff; border-bottom: 1px solid #e0eefc; }
+        .summary-main { flex: 1; min-width: 0; }
+        .summary-name { font-weight: 700; font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .summary-email { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .summary-meta { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .summary-balance { font-weight: 700; font-size: 13px; color: var(--primary); white-space: nowrap; }
         .badge {
             padding: 4px 9px;
             border-radius: 6px;
@@ -246,62 +191,16 @@
             transition: transform 0.25s ease, background 0.2s;
             flex-shrink: 0;
         }
-        .user-card.expanded .expand-icon {
-            transform: rotate(180deg);
-            background: #dbeafe;
-            color: var(--primary);
-        }
-
-        /* Expanded details panel */
-        .user-details {
-            display: none;
-            padding: 16px 18px 18px;
-            background: #fafbfc;
-            animation: fadeIn 0.2s ease;
-        }
-        .user-card.expanded .user-details {
-            display: block;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        .details-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 14px 20px;
-            margin-bottom: 18px;
-        }
-        @media (max-width: 560px) {
-            .details-grid { grid-template-columns: 1fr; }
-        }
-        .detail-block h4 {
-            margin: 0 0 8px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: var(--muted);
-        }
-        .detail-row {
-            display: flex;
-            gap: 8px;
-            font-size: 13px;
-            margin-bottom: 5px;
-            align-items: baseline;
-        }
-        .detail-row .label {
-            color: var(--muted);
-            font-size: 11px;
-            font-weight: 600;
-            min-width: 85px;
-            flex-shrink: 0;
-        }
-        .detail-row .value {
-            color: var(--text);
-            font-weight: 500;
-            word-break: break-word;
-        }
+        .user-card.expanded .expand-icon { transform: rotate(180deg); background: #dbeafe; color: var(--primary); }
+        .user-details { display: none; padding: 16px 18px 18px; background: #fafbfc; animation: fadeIn 0.2s ease; }
+        .user-card.expanded .user-details { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-bottom: 18px; }
+        @media (max-width: 560px) { .details-grid { grid-template-columns: 1fr; } }
+        .detail-block h4 { margin: 0 0 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+        .detail-row { display: flex; gap: 8px; font-size: 13px; margin-bottom: 5px; align-items: baseline; }
+        .detail-row .label { color: var(--muted); font-size: 11px; font-weight: 600; min-width: 85px; flex-shrink: 0; }
+        .detail-row .value { color: var(--text); font-weight: 500; word-break: break-word; }
         .dob-val { color: var(--danger); font-weight: 700; }
         .uid-box {
             font-family: ui-monospace, 'Cascadia Code', monospace;
@@ -314,34 +213,13 @@
             display: inline-block;
             margin-top: 2px;
         }
-        .account-badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 4px;
-            font-size: 10px;
-            font-weight: 700;
-            text-transform: uppercase;
-        }
+        .account-badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 10px; font-weight: 700; text-transform: uppercase; }
         .account-active { background: #e8f5e9; color: var(--success); }
         .account-blocked { background: #ffebee; color: var(--danger); }
         .account-suspended { background: #fff3e0; color: #e65100; }
         .account-frozen { background: #e0f7fa; color: #006064; }
-
-        /* 3×3 Operations grid */
-        .ops-section h4 {
-            margin: 0 0 10px;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: var(--muted);
-        }
-        .btn-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            max-width: 360px;
-        }
+        .ops-section h4 { margin: 0 0 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+        .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 360px; }
         .action-btn {
             border: none;
             padding: 10px 8px;
@@ -354,10 +232,7 @@
             text-align: center;
             white-space: nowrap;
         }
-        .action-btn:hover:not(:disabled) {
-            transform: translateY(-1px);
-            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
-        }
+        .action-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 3px 8px rgba(0,0,0,0.18); }
         .action-btn:active:not(:disabled) { transform: translateY(0); }
         .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .btn-v { background: var(--success); }
@@ -372,21 +247,8 @@
         .btn-pin { background: #e91e63; }
         .btn-susp { background: #ef6c00; }
         .btn-freeze { background: #00695c; }
-        .readonly-note {
-            color: #94a3b8;
-            font-style: italic;
-            font-size: 12px;
-            padding: 8px 0;
-        }
-        .empty-state {
-            text-align: center;
-            padding: 48px 20px;
-            color: var(--muted);
-            font-size: 14px;
-            background: var(--surface);
-            border-radius: 12px;
-            border: 1px solid var(--border);
-        }
+        .readonly-note { color: #94a3b8; font-style: italic; font-size: 12px; padding: 8px 0; }
+        .empty-state { text-align: center; padding: 48px 20px; color: var(--muted); font-size: 14px; background: var(--surface); border-radius: 12px; border: 1px solid var(--border); }
         @media (max-width: 480px) {
             .summary-balance { display: none; }
             .btn-grid { max-width: 100%; }
@@ -423,15 +285,14 @@
     <div class="user-list" id="userTable"></div>
 </div>
 <script>
+    const BACKEND_URL = "https://api.dlinks.name.ng";
     const config = {
         apiKey: "AIzaSyAXWh3ls4yEANmGy4g7xZ8jlBN0KoFC5yc",
         authDomain: "dnezerlinks.firebaseapp.com",
         databaseURL: "https://dnezerlinks-default-rtdb.firebaseio.com",
         projectId: "dnezerlinks"
     };
-    if (!firebase.apps.length) {
-        firebase.initializeApp(config);
-    }
+    if (!firebase.apps.length) { firebase.initializeApp(config); }
     const db = firebase.database();
     const auth = firebase.auth();
     const MASTER_UID = "VCSNLSzYV2WsNG93mPE2ZtwdTna2";
@@ -464,10 +325,28 @@
         );
     }
 
+    async function callModerationApi(payload) {
+        const user = auth.currentUser;
+        if (!user) throw new Error("Not authenticated.");
+        const token = await user.getIdToken(true);
+        const res = await fetch(`${BACKEND_URL}/api/admin/moderation`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+            throw new Error(data.error || "Moderation request failed.");
+        }
+        return data;
+    }
+
     auth.onAuthStateChanged(user => {
         if (!user) { window.location.href = "../login.html"; return; }
         currentAdminUid = user.uid;
-
         Promise.all([
             db.ref(`admin_roles/${user.uid}`).once('value'),
             db.ref(`users/${user.uid}`).once('value')
@@ -478,7 +357,6 @@
                 window.location.href = "../login.html";
                 return;
             }
-
             currentAdminRoles = roleSnap.val() || {};
             const isMaster = (user.uid === MASTER_UID) || (currentAdminRoles.isMaster === true);
             const hasUserMgmtRole = Boolean(
@@ -492,20 +370,13 @@
                 currentAdminRoles.canSuspendUsers ||
                 currentAdminRoles.canFreezeActivities
             );
-            const hasAccess = isMaster || hasUserMgmtRole;
-
-            if (hasAccess) {
+            if (isMaster || hasUserMgmtRole) {
                 document.getElementById('stats').innerText = "Session Active ●";
-                if (!syncStarted) {
-                    syncStarted = true;
-                    startSync();
-                }
+                if (!syncStarted) { syncStarted = true; startSync(); }
             } else {
                 window.location.href = "index.html";
             }
-        }).catch(() => {
-            window.location.href = "index.html";
-        });
+        }).catch(() => { window.location.href = "index.html"; });
     });
 
     function startSync() {
@@ -526,44 +397,28 @@
         btn.classList.add('active');
         render();
     }
-
-    function onSearch() {
-        searchQuery = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-        render();
-    }
-
-    function onSortChange() {
-        currentSort = document.getElementById('sortSelect').value;
-        render();
-    }
+    function onSearch() { searchQuery = (document.getElementById('searchInput').value || '').trim().toLowerCase(); render(); }
+    function onSortChange() { currentSort = document.getElementById('sortSelect').value; render(); }
 
     function matchesSearch(uid, u) {
         if (!searchQuery) return true;
         const kycPayload = u.verify || u.declined || u.not_submitted || {};
         const haystack = [
-            uid,
-            u.name || '',
-            u.email || '',
+            uid, u.name || '', u.email || '',
             u.id_type || kycPayload.id_type || '',
             u.id_number || kycPayload.id_number || '',
             u.dob || kycPayload.dob || '',
-            u.kyc_status || '',
-            String(u.balance || '')
+            u.kyc_status || '', String(u.balance || '')
         ].join(' ').toLowerCase();
         return haystack.includes(searchQuery);
     }
 
     function toggleExpand(uid, event) {
         if (event && event.target.closest('.action-btn')) return;
-        if (expandedUids.has(uid)) {
-            expandedUids.delete(uid);
-        } else {
-            expandedUids.add(uid);
-        }
+        if (expandedUids.has(uid)) expandedUids.delete(uid);
+        else expandedUids.add(uid);
         const card = document.getElementById('card-' + uid);
-        if (card) {
-            card.classList.toggle('expanded', expandedUids.has(uid));
-        }
+        if (card) card.classList.toggle('expanded', expandedUids.has(uid));
     }
 
     async function logAdminAction(actionType, targetUid, details) {
@@ -575,53 +430,33 @@
                 details: details || '',
                 timestamp: firebase.database.ServerValue.TIMESTAMP
             });
-        } catch (err) {
-            console.error("Failed to log activity:", err);
-        }
+        } catch (err) { console.error("Failed to log activity:", err); }
     }
 
-    function formatValue(val, fallback = 'N/A') {
-        if (val === null || val === undefined || val === '') return fallback;
-        return val;
-    }
-
-    function formatTimestamp(ts) {
-        if (!ts || isNaN(ts)) return 'N/A';
-        return new Date(Number(ts)).toLocaleString();
-    }
+    function formatValue(val, fallback = 'N/A') { return (val === null || val === undefined || val === '') ? fallback : val; }
+    function formatTimestamp(ts) { return (!ts || isNaN(ts)) ? 'N/A' : new Date(Number(ts)).toLocaleString(); }
 
     function render() {
         const container = document.getElementById('userTable');
         container.innerHTML = "";
         let count = 0;
         let uids = Object.keys(usersData);
-
         if (uids.length === 0) {
             container.innerHTML = `<div class="empty-state">No customers found.</div>`;
             document.getElementById('stats').innerText = "0 Users Active";
             return;
         }
-
         uids.sort((a, b) => {
             const userA = usersData[a] || {};
             const userB = usersData[b] || {};
-
-            // Prioritize joined, created_at, timestamp, or joined_at to grab the precise registration time
             const timeA = Number(userA.joined || userA.created_at || userA.timestamp || userA.joined_at || 0);
             const timeB = Number(userB.joined || userB.created_at || userB.timestamp || userB.joined_at || 0);
-
             const nameA = (userA.name || '').toLowerCase();
             const nameB = (userB.name || '').toLowerCase();
-
-            if (currentSort === 'newest') {
-                return timeB - timeA;
-            } else if (currentSort === 'oldest') {
-                return timeA - timeB;
-            } else if (currentSort === 'name_asc') {
-                return nameA.localeCompare(nameB);
-            } else if (currentSort === 'name_desc') {
-                return nameB.localeCompare(nameA);
-            }
+            if (currentSort === 'newest') return timeB - timeA;
+            if (currentSort === 'oldest') return timeA - timeB;
+            if (currentSort === 'name_asc') return nameA.localeCompare(nameB);
+            if (currentSort === 'name_desc') return nameB.localeCompare(nameA);
             return 0;
         });
 
@@ -648,18 +483,13 @@
             const isSuspended = suspendedUntil > now || String(u.account_status || '').trim().toLowerCase() === 'suspended';
             const isFrozen = u.activities_frozen === true || String(u.account_status || '').trim().toLowerCase() === 'frozen';
             const isBlocked = String(u.account_status || '').trim().toLowerCase() === 'blocked';
-            const accountStatus = isFrozen ? 'frozen' : (isSuspended ? 'suspended' : (u.account_status || 'active'));
-            const accountClass = isFrozen
-                ? 'account-frozen'
-                : (isSuspended ? 'account-suspended' : (isBlocked ? 'account-blocked' : 'account-active'));
+            const accountStatus = isBlocked ? 'blocked' : (isFrozen ? 'frozen' : (isSuspended ? 'suspended' : (u.account_status || 'active')));
+            const accountClass = isBlocked ? 'account-blocked' : (isFrozen ? 'account-frozen' : (isSuspended ? 'account-suspended' : 'account-active'));
             const isExpanded = expandedUids.has(uid);
-
             const kycPayload = u.verify || u.declined || u.not_submitted || {};
             const idType = u.id_type || kycPayload.id_type || 'N/A';
             const idNumber = u.id_number || kycPayload.id_number || 'N/A';
             const dob = u.dob || kycPayload.dob || 'N/A';
-
-            // Format registration / joined time cleanly
             const registrationTime = formatTimestamp(u.created_at || u.timestamp || u.joined_at || u.joined);
 
             let opsButtons = [];
@@ -695,42 +525,24 @@
                 opsButtons.push(`<button class="action-btn btn-del" onclick="event.stopPropagation(); delAccount('${uid}', this)">Delete</button>`);
             }
 
-            const opsHtml = opsButtons.length
-                ? `<div class="btn-grid">${opsButtons.join('')}</div>`
-                : `<span class="readonly-note">Read-Only</span>`;
-
-            const declineReason = u.kyc_decline_reason
-                ? `<div class="detail-row"><span class="label">Decline</span><span class="value" style="color:var(--danger)">${escapeHtml(formatValue(u.kyc_decline_reason))}</span></div>`
-                : '';
-
-            const pinStatus = u.transaction_pin ? 'Set' : 'Not set';
-            const lockoutInfo = u.lockout_until
-                ? formatTimestamp(u.lockout_until)
-                : 'None';
-            const suspensionInfo = isSuspended
-                ? (suspendedUntil > now ? `Until ${formatTimestamp(suspendedUntil)}` : 'Indefinite')
-                : 'None';
+            const opsHtml = opsButtons.length ? `<div class="btn-grid">${opsButtons.join('')}</div>` : `<span class="readonly-note">Read-Only</span>`;
+            const declineReason = u.kyc_decline_reason ? `<div class="detail-row"><span class="label">Decline</span><span class="value" style="color:var(--danger)">${escapeHtml(formatValue(u.kyc_decline_reason))}</span></div>` : '';
+            const reasonText = u.restriction_reason || u.block_reason || u.suspension_reason || u.freeze_reason || 'None';
+            const suspensionInfo = isSuspended ? (suspendedUntil > now ? `Until ${formatTimestamp(suspendedUntil)}` : 'Indefinite') : 'None';
             const freezeInfo = isFrozen ? 'Silent Freeze Active' : 'Normal';
-            const loginAttempts = u.login_attempts != null ? u.login_attempts : 0;
 
             const knownKeys = new Set([
                 'name', 'email', 'kyc_status', 'id_type', 'id_number', 'dob',
                 'balance', 'account_status', 'transaction_pin', 'lockout_until',
                 'login_attempts', 'kyc_decline_reason', 'verify', 'declined', 'not_submitted',
                 'created_at', 'timestamp', 'joined_at', 'joined',
-                'suspended_until', 'suspension_reason', 'activities_frozen', 'frozen_at'
+                'suspended_until', 'suspension_reason', 'activities_frozen', 'frozen_at',
+                'restriction_reason', 'block_reason', 'freeze_reason', 'blocked_at', 'suspended_at', 'suspension_duration_label'
             ]);
             let extraRows = '';
             Object.keys(u).forEach(key => {
                 if (!knownKeys.has(key) && u[key] !== null && u[key] !== undefined && u[key] !== '') {
-                    let displayVal = u[key];
-                    if (typeof displayVal === 'object') {
-                        displayVal = JSON.stringify(displayVal);
-                    } else if (!isNaN(displayVal) && String(displayVal).length >= 10 && (key.toLowerCase().includes('time') || key.toLowerCase().includes('date') || key.toLowerCase().includes('at') || key.toLowerCase().includes('joined'))) {
-                        displayVal = formatTimestamp(displayVal);
-                    } else {
-                        displayVal = String(displayVal);
-                    }
+                    let displayVal = typeof u[key] === 'object' ? JSON.stringify(u[key]) : String(u[key]);
                     extraRows += `<div class="detail-row"><span class="label">${escapeHtml(key)}</span><span class="value">${escapeHtml(displayVal)}</span></div>`;
                 }
             });
@@ -763,12 +575,10 @@
                             <h4>Wallet & Account</h4>
                             <div class="detail-row"><span class="label">Balance</span><span class="value" style="font-weight:700;color:var(--primary)">₦${Number(u.balance || 0).toLocaleString()}</span></div>
                             <div class="detail-row"><span class="label">Account</span><span class="value"><span class="account-badge ${accountClass}">${escapeHtml(accountStatus)}</span></span></div>
+                            <div class="detail-row"><span class="label">Reason</span><span class="value">${escapeHtml(reasonText)}</span></div>
                             <div class="detail-row"><span class="label">Suspension</span><span class="value">${escapeHtml(suspensionInfo)}</span></div>
                             <div class="detail-row"><span class="label">Activities</span><span class="value">${escapeHtml(freezeInfo)}</span></div>
                             <div class="detail-row"><span class="label">Registered</span><span class="value">${escapeHtml(registrationTime)}</span></div>
-                            <div class="detail-row"><span class="label">PIN</span><span class="value">${escapeHtml(pinStatus)}</span></div>
-                            <div class="detail-row"><span class="label">Attempts</span><span class="value">${escapeHtml(loginAttempts)}</span></div>
-                            <div class="detail-row"><span class="label">Lockout</span><span class="value">${escapeHtml(lockoutInfo)}</span></div>
                             ${extraRows}
                         </div>
                     </div>
@@ -792,83 +602,42 @@
             const userRef = db.ref(`users/${uid}`);
             const snap = await userRef.once('value');
             const userData = snap.val() || {};
-
             const identityData = userData.verify || userData.declined || userData.not_submitted || {
-                id_type: userData.id_type || 'NIN/BVN',
-                id_number: userData.id_number || '',
-                dob: userData.dob || ''
+                id_type: userData.id_type || 'NIN/BVN', id_number: userData.id_number || '', dob: userData.dob || ''
             };
-
-            await userRef.update({
-                kyc_status: 'VERIFIED',
-                kyc_decline_reason: null,
-                verify: identityData,
-                not_submitted: null,
-                declined: null
-            });
-            await logAdminAction('VERIFY KYC', uid, `Approved KYC and stored under verify folder for user ${uid}`);
-        } catch (e) {
-            alert("Error: " + e.message);
-            btn.disabled = false;
-        }
+            await userRef.update({ kyc_status: 'VERIFIED', kyc_decline_reason: null, verify: identityData, not_submitted: null, declined: null });
+            await logAdminAction('VERIFY KYC', uid, `Approved KYC for user ${uid}`);
+        } catch (e) { alert("Error: " + e.message); btn.disabled = false; }
     }
 
     async function decline(uid, btn) {
         const rawReason = prompt("Reason for declining KYC:");
         if (rawReason === null) return;
         const reason = rawReason.trim();
-        if (!reason) {
-            alert("Please enter a valid reason for declining KYC.");
-            return;
-        }
+        if (!reason) { alert("Please enter a valid reason for declining KYC."); return; }
         btn.disabled = true;
         try {
             const userRef = db.ref(`users/${uid}`);
             const snap = await userRef.once('value');
             const userData = snap.val() || {};
-
             const identityData = userData.verify || userData.declined || userData.not_submitted || {
-                id_type: userData.id_type || 'NIN/BVN',
-                id_number: userData.id_number || '',
-                dob: userData.dob || ''
+                id_type: userData.id_type || 'NIN/BVN', id_number: userData.id_number || '', dob: userData.dob || ''
             };
-
-            await userRef.update({
-                kyc_status: 'DECLINED',
-                kyc_decline_reason: reason,
-                declined: identityData,
-                verify: null,
-                not_submitted: null
-            });
-            await logAdminAction('DECLINE KYC', uid, `Declined KYC and moved record to declined folder for user ${uid}. Reason: ${reason}`);
-        } catch (e) {
-            alert("Error: " + e.message);
-            btn.disabled = false;
-        }
+            await userRef.update({ kyc_status: 'DECLINED', kyc_decline_reason: reason, declined: identityData, verify: null, not_submitted: null });
+            await logAdminAction('DECLINE KYC', uid, `Declined KYC. Reason: ${reason}`);
+        } catch (e) { alert("Error: " + e.message); btn.disabled = false; }
     }
 
     async function revertStatus(uid, btn) {
-        if (!confirm("WARNING: Reverting status to NOT-SUBMITTED will permanently delete the verification folder and all stored identity records (NIN/BVN) created by Verify or Decline. Proceed?")) return;
+        if (!confirm("WARNING: Reverting status to NOT-SUBMITTED will permanently delete verification folder and identity records. Proceed?")) return;
         btn.disabled = true;
         try {
-            const userRef = db.ref(`users/${uid}`);
-
-            await userRef.update({
-                kyc_status: 'NOT-SUBMITTED',
-                kyc_decline_reason: null,
-                verify: null,
-                declined: null,
-                not_submitted: null,
-                id_type: null,
-                id_number: null,
-                dob: null
+            await db.ref(`users/${uid}`).update({
+                kyc_status: 'NOT-SUBMITTED', kyc_decline_reason: null, verify: null, declined: null, not_submitted: null,
+                id_type: null, id_number: null, dob: null
             });
-
-            await logAdminAction('REVERT & DELETE FOLDER', uid, `Reverted KYC status to NOT-SUBMITTED and wiped verification folder/identity details for user ${uid}`);
-        } catch (e) {
-            alert("Error: " + e.message);
-            btn.disabled = false;
-        }
+            await logAdminAction('REVERT & DELETE FOLDER', uid, `Reverted KYC status for user ${uid}`);
+        } catch (e) { alert("Error: " + e.message); btn.disabled = false; }
     }
 
     async function sendMsg(uid, btn) {
@@ -876,19 +645,10 @@
         if (!message) return;
         btn.disabled = true;
         try {
-            const notifRef = db.ref(`notifications/${uid}`).push();
-            await notifRef.set({
-                message: message,
-                timestamp: firebase.database.ServerValue.TIMESTAMP,
-                read: false
-            });
-            await logAdminAction('SEND USER MESSAGE', uid, `Dispatched direct notice to user ${uid}: "${message}"`);
+            await db.ref(`notifications/${uid}`).push().set({ message, timestamp: firebase.database.ServerValue.TIMESTAMP, read: false });
+            await logAdminAction('SEND USER MESSAGE', uid, `Dispatched notice: "${message}"`);
             alert("Message dispatched successfully.");
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            btn.disabled = false;
-        }
+        } catch (e) { alert("Error: " + e.message); } finally { btn.disabled = false; }
     }
 
     async function resetPass(email, uid, btn) {
@@ -899,11 +659,7 @@
             await auth.sendPasswordResetEmail(email);
             await logAdminAction('RESET PASSWORD', uid, `Sent password reset email to ${email}`);
             alert("Password reset link sent successfully.");
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            btn.disabled = false;
-        }
+        } catch (e) { alert("Error: " + e.message); } finally { btn.disabled = false; }
     }
 
     async function resetPin(uid, btn) {
@@ -913,11 +669,7 @@
             await db.ref(`users/${uid}/transaction_pin`).remove();
             await logAdminAction('RESET PIN', uid, `Cleared transaction PIN for user ${uid}`);
             alert("Transaction PIN cleared/reset.");
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            btn.disabled = false;
-        }
+        } catch (e) { alert("Error: " + e.message); } finally { btn.disabled = false; }
     }
 
     async function resetTimer(uid, btn) {
@@ -927,28 +679,27 @@
             await db.ref(`users/${uid}`).update({ lockout_until: null, login_attempts: 0 });
             await logAdminAction('RESET TIMER', uid, `Reset session lockout constraints for user ${uid}`);
             alert("Timer constraints reset.");
-        } catch (e) {
-            alert("Error: " + e.message);
-        } finally {
-            btn.disabled = false;
-        }
+        } catch (e) { alert("Error: " + e.message); } finally { btn.disabled = false; }
     }
 
     async function toggleB(uid, targetState, btn) {
-        if (!confirm(`Are you sure you want to set account status to: ${targetState}?`)) return;
         btn.disabled = true;
         try {
-            const updates = { account_status: targetState };
-            if (targetState === 'active') {
-                updates.suspended_until = null;
-                updates.activities_frozen = false;
+            if (targetState === 'blocked') {
+                const rawReason = prompt("Enter reason for BLOCKING this user (required):");
+                if (rawReason === null) { btn.disabled = false; return; }
+                const reason = rawReason.trim();
+                if (!reason) { alert("A reason is required to block a user."); btn.disabled = false; return; }
+                if (!confirm(`Block user ${uid}? They will be logged out and prevented from logging in.`)) { btn.disabled = false; return; }
+                await callModerationApi({ targetUid: uid, action: 'block', reason });
+                await logAdminAction('BLOCK USER', uid, `Blocked user. Reason: ${reason}`);
+                alert("User blocked and disabled in Auth.");
+            } else {
+                if (!confirm(`Unblock user ${uid} and clear restriction records?`)) { btn.disabled = false; return; }
+                await callModerationApi({ targetUid: uid, action: 'unblock' });
+                await logAdminAction('UNBLOCK USER', uid, `Unblocked user and cleared restrictions`);
+                alert("User unblocked.");
             }
-            await db.ref(`users/${uid}`).update(updates);
-            if (usersData[uid]) {
-                Object.assign(usersData[uid], updates);
-                render();
-            }
-            await logAdminAction('TOGGLE ACCOUNT STATUS', uid, `Changed account status to ${targetState} for user ${uid}`);
         } catch (e) {
             alert("Error: " + e.message);
             btn.disabled = false;
@@ -959,41 +710,24 @@
         btn.disabled = true;
         try {
             if (currentlySuspended) {
-                if (!confirm("Lift suspension for this user?")) {
-                    btn.disabled = false;
-                    return;
-                }
-                await db.ref(`users/${uid}`).update({
-                    account_status: usersData[uid]?.activities_frozen ? 'frozen' : 'active',
-                    suspended_until: null,
-                    suspension_reason: null
-                });
-                await logAdminAction('UNSUSPEND USER', uid, `Removed temporary suspension for user ${uid}`);
+                if (!confirm("Lift suspension for this user?")) { btn.disabled = false; return; }
+                await callModerationApi({ targetUid: uid, action: 'unsuspend' });
+                await logAdminAction('UNSUSPEND USER', uid, `Lifted suspension for user ${uid}`);
+                alert("Suspension lifted.");
             } else {
                 const rawHours = prompt("Suspend for how many hours? (e.g. 24 for 1 day, 72 for 3 days, 168 for 7 days):");
-                if (rawHours === null) {
-                    btn.disabled = false;
-                    return;
-                }
+                if (rawHours === null) { btn.disabled = false; return; }
                 const hours = parseFloat(rawHours);
-                if (!Number.isFinite(hours) || hours <= 0) {
-                    alert("Please enter a valid positive number of hours.");
-                    btn.disabled = false;
-                    return;
-                }
-                const reasonInput = prompt("Optional suspension reason (internal log):") || "";
-                const suspendedUntil = Date.now() + Math.round(hours * 3600 * 1000);
-                await db.ref(`users/${uid}`).update({
-                    account_status: 'suspended',
-                    suspended_until: suspendedUntil,
-                    suspension_reason: reasonInput.trim() || null
-                });
-                await logAdminAction(
-                    'SUSPEND USER',
-                    uid,
-                    `Suspended user ${uid} for ${hours} hour(s) until ${new Date(suspendedUntil).toLocaleString()}. Reason: ${reasonInput.trim() || 'N/A'}`
-                );
-                alert(`User suspended until ${new Date(suspendedUntil).toLocaleString()}.`);
+                if (!Number.isFinite(hours) || hours <= 0) { alert("Please enter a valid positive number of hours."); btn.disabled = false; return; }
+                const rawReason = prompt("Enter reason for SUSPENSION (required):");
+                if (rawReason === null) { btn.disabled = false; return; }
+                const reason = rawReason.trim();
+                if (!reason) { alert("A reason is required to suspend a user."); btn.disabled = false; return; }
+                const durationMs = Math.round(hours * 3600 * 1000);
+                const durationLabel = hours < 48 ? `${hours} hour${hours === 1 ? '' : 's'}` : `${(hours / 24).toFixed(hours % 24 === 0 ? 0 : 1)} day(s)`;
+                await callModerationApi({ targetUid: uid, action: 'suspend', reason, durationMs, durationLabel });
+                await logAdminAction('SUSPEND USER', uid, `Suspended for ${durationLabel}. Reason: ${reason}`);
+                alert(`User suspended for ${durationLabel}.`);
             }
         } catch (e) {
             alert("Error: " + e.message);
@@ -1005,29 +739,18 @@
         btn.disabled = true;
         try {
             if (currentlyFrozen) {
-                if (!confirm("Re-enable activities for this user? (No notification will be sent)")) {
-                    btn.disabled = false;
-                    return;
-                }
-                const nextStatus = (Number(usersData[uid]?.suspended_until || 0) > Date.now()) ? 'suspended' : 'active';
-                await db.ref(`users/${uid}`).update({
-                    activities_frozen: false,
-                    frozen_at: null,
-                    account_status: nextStatus
-                });
-                await logAdminAction('UNFREEZE ACTIVITIES', uid, `Silently re-enabled activities for user ${uid} (no notification sent)`);
+                if (!confirm("Re-enable activities for this user and clear freeze reason?")) { btn.disabled = false; return; }
+                await callModerationApi({ targetUid: uid, action: 'unfreeze' });
+                await logAdminAction('UNFREEZE ACTIVITIES', uid, `Re-enabled activities for user ${uid}`);
+                alert("Activities unfrozen.");
             } else {
-                if (!confirm("Stop ALL activities for this user silently (NO notification, webhook/funding credits still allowed)?")) {
-                    btn.disabled = false;
-                    return;
-                }
-                await db.ref(`users/${uid}`).update({
-                    activities_frozen: true,
-                    frozen_at: firebase.database.ServerValue.TIMESTAMP,
-                    account_status: 'frozen'
-                });
-                await logAdminAction('FREEZE ACTIVITIES', uid, `Silently stopped all activities for user ${uid} (no notification sent; webhook credits allowed)`);
-                alert("Activities frozen silently without notifying the user.");
+                const rawReason = prompt("Enter reason for FREEZING activities (required):");
+                if (rawReason === null) { btn.disabled = false; return; }
+                const reason = rawReason.trim();
+                if (!reason) { alert("A reason is required to freeze activities."); btn.disabled = false; return; }
+                await callModerationApi({ targetUid: uid, action: 'freeze', reason });
+                await logAdminAction('FREEZE ACTIVITIES', uid, `Froze activities. Reason: ${reason}`);
+                alert("Activities frozen.");
             }
         } catch (e) {
             alert("Error: " + e.message);
@@ -1041,15 +764,9 @@
         try {
             await db.ref(`users/${uid}`).remove();
             await db.ref(`admin_roles/${uid}`).remove();
-            if (usersData[uid]) {
-                delete usersData[uid];
-                render();
-            }
+            if (usersData[uid]) { delete usersData[uid]; render(); }
             await logAdminAction('DELETE ACCOUNT', uid, `Permanently deleted user record and roles for ${uid}`);
-        } catch (e) {
-            alert("Error: " + e.message);
-            btn.disabled = false;
-        }
+        } catch (e) { alert("Error: " + e.message); btn.disabled = false; }
     }
 </script>
 </body>

@@ -67,7 +67,8 @@ const securityGatekeeper = async (req, res, next) => {
         req.path.includes('/validate-meter') ||
         req.path.includes('/verify') ||
         req.path.includes('/users') ||
-        req.path.includes('/fund')
+        req.path.includes('/fund') ||
+        req.path.startsWith('/admin')
     ) {
         return next();
     }
