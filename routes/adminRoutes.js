@@ -2,6 +2,12 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const admin = require('firebase-admin');
+const {
+    SUPPORT_ERROR_MESSAGE,
+    isRestrictedUser,
+    evaluateUserActivityGuard,
+    checkUserActivityGuard
+} = require('../userActivityGuard');
 
 // Securely targets the environment variable saved inside the Render dashboard panel
 const MASTER_ADMIN_UID = process.env.MASTER_ADMIN_UID;
@@ -31,7 +37,9 @@ function buildHubButtons(isMaster, roles = {}) {
         roles.canResetPassword ||
         roles.canResetProfile ||
         roles.canResetKyc ||
-        roles.canBlockUsers
+        roles.canBlockUsers ||
+        roles.canSuspendUsers ||
+        roles.canFreezeActivities
     );
 
     return {
@@ -48,6 +56,7 @@ function buildHubButtons(isMaster, roles = {}) {
 
 /**
  * Verifies the Firebase ID token and resolves admin status, roles, and allowed hub buttons.
+ * Enforces block, suspension, and silent freeze restrictions on admin accounts as well.
  */
 async function resolveAdminContext(req) {
     const authHeader = req.headers.authorization;
@@ -59,8 +68,17 @@ async function resolveAdminContext(req) {
     const decodedToken = await admin.auth().verifyIdToken(idToken);
     const uid = decodedToken.uid;
 
-    const roleSnap = await admin.database().ref(`admin_roles/${uid}`).once('value');
+    const [roleSnap, userSnap] = await Promise.all([
+        admin.database().ref(`admin_roles/${uid}`).once('value'),
+        admin.database().ref(`users/${uid}`).once('value')
+    ]);
+
     const roles = roleSnap.val() || {};
+    const user = userSnap.val() || {};
+
+    if (isRestrictedUser(user)) {
+        return { ok: false, status: 403, error: SUPPORT_ERROR_MESSAGE };
+    }
 
     const isPrimaryMaster = uid === MASTER_ADMIN_UID;
     const isMaster = isPrimaryMaster || roles.isMaster === true;
@@ -95,6 +113,34 @@ function resolveClubkonnectCredentials() {
     }
     return null;
 }
+
+// Maps to: POST /api/admin/check-user-activity
+router.post('/check-user-activity', async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({ allowed: false, error: "Missing authorization token." });
+        }
+
+        const decoded = await admin.auth().verifyIdToken(authHeader.split('Bearer ')[1]);
+        const targetUid = req.body?.uid || decoded.uid;
+        const requiredAmount = req.body?.amount ?? req.body?.requiredAmount ?? 0;
+
+        const result = await evaluateUserActivityGuard(targetUid, requiredAmount);
+        if (!result.allowed) {
+            return res.status(result.status).json({
+                allowed: false,
+                code: result.code,
+                error: result.error
+            });
+        }
+
+        return res.status(200).json({ allowed: true, balance: result.balance });
+    } catch (err) {
+        console.error("check-user-activity error:", err.message);
+        return res.status(500).json({ allowed: false, error: SUPPORT_ERROR_MESSAGE });
+    }
+});
 
 // Maps to: GET /api/admin/verify-status
 router.get('/verify-status', async (req, res) => {
@@ -341,5 +387,8 @@ router.get('/balance/clubkonnect', async (req, res) => {
         });
     }
 });
+
+router.evaluateUserActivityGuard = evaluateUserActivityGuard;
+router.checkUserActivityGuard = checkUserActivityGuard;
 
 module.exports = router;

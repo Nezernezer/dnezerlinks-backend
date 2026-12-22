@@ -142,18 +142,19 @@ router.post('/', async (req, res) => {
         const feeCharged = amount * 0.015;
         const netAmountToCredit = amount - feeCharged;
 
-        // --- ₦70 FIRST FUNDING BONUS CHECK & LOGIC ---
+        // --- ₦70 FIRST FUNDING BONUS CHECK & LOGIC (COMMENTED OUT) ---
         let bonusAmount = 0;
+        let awardedBonusThisTx = false;
+        /*
         const BONUS_THRESHOLD = 1000; // Minimum funding amount required
         const BONUS_REWARD = 70;      // Exactly ₦70 bonus as requested
 
         const userBonusRef = db.ref(`users/${targetUid}/hasReceivedFirstBonus`);
-        let awardedBonusThisTx = false;
 
         await userBonusRef.transaction((hasReceived) => {
             // If already marked true, skip granting bonus again
             if (hasReceived === true) {
-                return; 
+                return;
             }
 
             // If not yet rewarded and amount meets or exceeds ₦1,000, grant ₦70 once
@@ -163,8 +164,9 @@ router.post('/', async (req, res) => {
                 return true; // Permanently lock hasReceivedFirstBonus to true
             }
 
-            return hasReceived; 
+            return hasReceived;
         });
+        */
 
         const totalCreditAmount = netAmountToCredit + bonusAmount;
 
@@ -189,6 +191,7 @@ router.post('/', async (req, res) => {
         });
 
         // 2. Log separate bonus transaction if awarded
+        /*
         if (awardedBonusThisTx && bonusAmount > 0) {
             const bonusTxRef = db.ref(`transactions/${targetUid}`).push();
             await bonusTxRef.set({
@@ -201,12 +204,15 @@ router.post('/', async (req, res) => {
                 timestamp: timestamp + 1
             });
         }
+        */
 
         // Send notification to user
         let notificationMessage = `Your account has been successfully credited with ₦${netAmountToCredit.toLocaleString(undefined, {minimumFractionDigits: 2})}.`;
+        /*
         if (awardedBonusThisTx && bonusAmount > 0) {
             notificationMessage += ` Plus a ₦${bonusAmount} welcome bonus for your first funding!`;
         }
+        */
 
         await db.ref(`notifications/${targetUid}/${uniqueTxIdentifier}`).set({
             message: notificationMessage,
