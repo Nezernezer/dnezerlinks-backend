@@ -7,6 +7,8 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <!-- Client-side HTML-to-PDF Exporter -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <style>
         :root { --primary: #0d47a1; --accent: #ffab00; --success: #2e7d32; --danger: #c62828; --light: #f8f9fa; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f1f3f4; margin:0; padding-bottom:80px; color: #333; }
@@ -62,44 +64,285 @@
             -webkit-text-security: disc !important;
         }
 
-        /* --- EXACT COPIED PRINT ENGINE FROM HISTORY.HTML --- */
-        #printArea { display: none; background: white; padding: 0; margin: 0; width: 100%; }
+        /* --- OPTIMIZED MULTI-FORMAT PRINT & PDF ENGINE (MATCHED TO HISTORY.HTML) --- */
+        #printArea {
+            display: none;
+            background: white;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+        }
 
-        .tickets-grid.layout-a4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; max-width: 100%; padding: 0; box-sizing: border-box; }
-        .tickets-grid.layout-pos { display: flex; flex-direction: column; gap: 15px; max-width: 58mm; margin: 0 auto; padding: 5px; box-sizing: border-box; }
+        .tickets-grid.layout-a4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2px;
+            max-width: 100%;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        .tickets-grid.layout-pos {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-        .pin-ticket { border: 1px solid #333; padding: 3px 5px; background: #fff; border-radius: 4px; box-sizing: border-box; page-break-inside: avoid; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; position: relative; line-height: 1.0; }
+        .pin-ticket {
+            border: 1px solid #333;
+            padding: 2px 4px;
+            background: #fff;
+            border-radius: 3px;
+            box-sizing: border-box;
+            page-break-inside: avoid;
+            break-inside: avoid;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1px;
+            overflow: hidden;
+            position: relative;
+            line-height: 1.05;
+        }
 
-        .layout-a4 .pin-ticket { height: 28mm; }
-        .layout-pos .pin-ticket { height: auto; padding: 10px 6px; border-bottom: 2px dashed #000; border-top: none; border-left: none; border-right: none; border-radius: 0; }
+        .layout-a4 .pin-ticket {
+            height: 19.5mm;
+            min-height: 0;
+            padding: 1px 3px;
+            gap: 1px;
+        }
+        .layout-pos .pin-ticket {
+            width: 100%;
+            height: auto;
+            padding: 3px 28px 3px 4px;
+            gap: 1px;
+            border-bottom: 1px dashed #000;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+            border-radius: 0;
+        }
 
-        .ticket-top-wrapper { display: flex; justify-content: center; align-items: center; width: 100%; margin-bottom: 0px; line-height: 1.0; }
-        .ticket-header { font-weight: 900; font-size: 12px; color: #000; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.0; text-align: center; width: 100%; padding: 0 22px; box-sizing: border-box; }
+        .ticket-top-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            margin: 0;
+            padding-right: 18px;
+            box-sizing: border-box;
+            line-height: 1.05;
+            gap: 4px;
+        }
+        .layout-pos .ticket-top-wrapper {
+            padding-right: 0;
+        }
 
-        .layout-pos .ticket-header { font-size: 15px; }
+        .ticket-header {
+            font-weight: 900;
+            font-size: 9px;
+            color: #000;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1.05;
+            text-align: left;
+            padding: 0;
+            margin: 0;
+            flex: 1;
+        }
+        .layout-pos .ticket-header {
+            font-size: 11px;
+        }
 
-        .ticket-brand { font-size: 10px; font-weight: 800; color: #0d47a1; margin: 0 0 1px 0; white-space: nowrap; line-height: 1.0; text-align: center; }
-        .layout-pos .ticket-brand { font-size: 13px; margin: 4px 0; }
+        .ticket-amount-inline {
+            font-size: 7.5px;
+            font-weight: 800;
+            color: #0d47a1;
+            white-space: nowrap;
+            line-height: 1.05;
+            text-align: right;
+            margin: 0;
+        }
+        .layout-pos .ticket-amount-inline {
+            font-size: 10px;
+        }
 
-        .pin-row { display: flex; align-items: center; justify-content: center; gap: 4px; line-height: 1.0; margin: 0; padding: 0; background: none; border: none; }
-        .pin-label { font-size: 8px; color: #444; font-weight: bold; text-transform: uppercase; line-height: 1.0; }
-        .layout-pos .pin-label { font-size: 11px; }
+        .pin-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            line-height: 1.05;
+            margin: 0;
+            padding: 0;
+            background: none;
+            border: none;
+        }
+        .pin-label {
+            font-size: 6.5px;
+            color: #444;
+            font-weight: bold;
+            text-transform: uppercase;
+            line-height: 1.05;
+            flex-shrink: 0;
+        }
+        .layout-pos .pin-label {
+            font-size: 8.5px;
+        }
 
-        .pin-code { font-size: 13px; font-weight: 900; color: #000; letter-spacing: 0.2px; line-height: 1.0; }
-        .layout-pos .pin-code { font-size: 18px; letter-spacing: 0.5px; margin: 4px 0; }
+        .pin-code {
+            font-size: 10.5px;
+            font-weight: 900;
+            color: #000;
+            letter-spacing: 0.2px;
+            line-height: 1.05;
+            white-space: nowrap;
+        }
+        .layout-pos .pin-code {
+            font-size: 11.5px;
+            letter-spacing: 0;
+            white-space: normal;
+            word-break: break-all;
+            margin: 0;
+        }
 
-        .serial-row { font-size: 8px; font-weight: 800; color: #222; line-height: 1.0; margin: 0 0 1px 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .layout-pos .serial-row { font-size: 10px; margin: 2px 0; }
+        .serial-row {
+            font-size: 6.5px;
+            font-weight: 800;
+            color: #222;
+            line-height: 1.05;
+            margin: 0;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .layout-pos .serial-row {
+            font-size: 8px;
+            margin: 0;
+        }
 
-        .ticket-footer { font-size: 8.5px; color: #111; line-height: 1.1; border-top: none; padding-top: 0px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
-        .layout-pos .ticket-footer { font-size: 10px; line-height: 1.3; white-space: normal; }
+        .ticket-footer {
+            font-size: 6.5px;
+            color: #111;
+            line-height: 1.05;
+            border-top: none;
+            padding-top: 0;
+            margin: 0;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 700;
+        }
+        .layout-pos .ticket-footer {
+            font-size: 8px;
+            line-height: 1.1;
+            white-space: normal;
+        }
 
-        .ticket-timestamp { font-size: 7.5px; color: #333; margin-top: 1px; font-weight: bold; line-height: 1.0; }
-        .layout-pos .ticket-timestamp { font-size: 9px; margin-top: 3px; }
+        .ticket-timestamp {
+            font-size: 6px;
+            color: #333;
+            margin: 0;
+            font-weight: bold;
+            line-height: 1.05;
+        }
+        .layout-pos .ticket-timestamp {
+            font-size: 7px;
+            margin: 0;
+        }
+
+        /* Dedicated PDF styling: isoB9 thermal + compact readable isoA4 */
+        .pdf-export-wrapper {
+            background: #fff !important;
+            box-sizing: border-box !important;
+        }
+        .pdf-export-wrapper .tickets-grid.layout-pos {
+            width: 53mm !important;
+            gap: 1.2mm !important;
+        }
+        .pdf-export-wrapper .layout-pos .pin-ticket {
+            padding: 1.5mm 6.5mm 1.5mm 1mm !important;
+            border-bottom: 0.3mm dashed #000 !important;
+            line-height: 1.1 !important;
+        }
+        .pdf-export-wrapper .layout-pos .logo-box {
+            width: 5mm !important;
+            height: 5mm !important;
+            top: 1.5mm !important;
+            right: 0.8mm !important;
+        }
+        .pdf-export-wrapper .layout-pos .ticket-header {
+            font-size: 2.8mm !important;
+        }
+        .pdf-export-wrapper .layout-pos .pin-code {
+            font-size: 3.1mm !important;
+            word-break: break-all !important;
+            white-space: normal !important;
+        }
+        .pdf-export-wrapper .layout-pos .serial-row,
+        .pdf-export-wrapper .layout-pos .ticket-footer {
+            font-size: 2.1mm !important;
+        }
+
+        .pdf-export-wrapper .tickets-grid.layout-a4 {
+            width: 204mm !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 0.8mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .pin-ticket {
+            height: 19.5mm !important;
+            justify-content: center !important;
+            gap: 0.4mm !important;
+            padding: 0.8mm 1.4mm !important;
+            line-height: 1.05 !important;
+        }
+        .pdf-export-wrapper .layout-a4 .ticket-header {
+            font-size: 2.6mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .ticket-amount-inline {
+            font-size: 2.4mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .pin-label {
+            font-size: 2.1mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .pin-code {
+            font-size: 3.2mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .serial-row,
+        .pdf-export-wrapper .layout-a4 .ticket-footer {
+            font-size: 2.2mm !important;
+        }
+        .pdf-export-wrapper .layout-a4 .ticket-timestamp {
+            font-size: 1.9mm !important;
+        }
 
         /* Logos */
-        .logo-box { position: absolute; top: 3px; right: 4px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center; overflow: hidden; box-sizing: border-box; }
-        .layout-pos .logo-box { width: 22px; height: 22px; top: 6px; right: 2px; }
+        .logo-box {
+            position: absolute;
+            top: 2px;
+            right: 3px;
+            width: 15px;
+            height: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        .layout-pos .logo-box {
+            width: 22px;
+            height: 22px;
+            top: 6px;
+            right: 2px;
+        }
 
         .logo-mtn { background: #ffcc00; border: 1px solid #000; border-radius: 50%; }
         .logo-mtn::before { content: "MTN"; color: #000; font-size: 5px; font-family: 'Arial Black', sans-serif; font-weight: 900; transform: scale(0.8); }
@@ -110,19 +353,39 @@
         .layout-pos .logo-glo::before { font-size: 10px; }
 
         .logo-airtel { background: #e50000; border-radius: 4px; }
-        .logo-airtel::before { content: "a"; color: #fff; font-size: 13px; font-family: sans-serif; font-weight: 900; transform: translateY(-1.5px); }
-        .layout-pos .logo-airtel::before { font-size: 15px; }
+        .logo-airtel::before { content: "Airtel"; color: #fff; font-size: 11px; font-family: sans-serif; font-weight: 900; transform: translateY(-1.5px); }
+        .layout-pos .logo-airtel::before { font-size: 11px; }
 
         .logo-9mobile { background: #002d24; border-radius: 3px; border-left: 3.5px solid #b3c100; }
-        .logo-9mobile::before { content: "9m"; color: #b3c100; font-size: 6px; font-family: sans-serif; font-weight: 900; transform: scale(0.9) translateX(-0.5px); }
+        .logo-9mobile::before { content: "9mobile"; color: #b3c100; font-size: 6px; font-family: sans-serif; font-weight: 900; transform: scale(0.9) translateX(-0.5px); }
 
         .paper-selector-bar { background: #eef2f7; border: 1px solid #dcdfe6; padding: 10px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 10px; max-width: 400px; margin: 15px auto; font-size: 13px; font-weight: bold; }
         .paper-selector-bar select { flex: 1; padding: 8px; border-radius: 6px; font-weight: bold; border: 1px solid #b4bccc; background: white; }
 
+        .pdf-status-msg {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 8px auto 0;
+            max-width: 440px;
+            display: none;
+        }
+
         @media print {
+            @page {
+                margin: 0;
+            }
             body { background: white; margin: 0; padding: 0; }
-            body.printing-vouchers #mainFormContainer, body.printing-vouchers #bottomNav, body.printing-vouchers .modal-overlay, body.printing-vouchers #printControlsEngine, body.printing-vouchers #paperSelectionControl { display: none !important; }
+            body.printing-vouchers #mainFormContainer,
+            body.printing-vouchers #bottomNav,
+            body.printing-vouchers .modal-overlay,
+            body.printing-vouchers #printControlsEngine,
+            body.printing-vouchers #paperSelectionControl,
+            body.printing-vouchers #pdfStatusMsg { display: none !important; }
             body.printing-vouchers #printArea { display: block !important; position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: 100%; }
+            body.printing-vouchers .tickets-grid.layout-pos { width: 100%; max-width: 100%; margin: 0; padding: 0; gap: 2px; }
+            body.printing-vouchers .layout-pos .pin-ticket { break-inside: avoid; page-break-inside: avoid; }
         }
     </style>
 </head>
@@ -248,16 +511,18 @@
     <div id="paperSelectionControl" class="paper-selector-bar">
         <span>📄 Paper Type:</span>
         <select id="paperTypeSelector" onchange="switchPaperLayoutProfile()">
-            <option value="a4">Standard A4 Sheet (4-Column Grid)</option>
-            <option value="pos">Thermal POS Receipt (Continuous Roll)</option>
+            <option value="a4">ISO A4 Sheet (4-Column Grid)</option>
+            <option value="pos">Thermal POS Receipt (ISO B9)</option>
         </select>
     </div>
 
     <div id="ticketsWrapper"></div>
+    <div id="pdfStatusMsg" class="pdf-status-msg"></div>
 
-    <div id="printControlsEngine" style="display: flex; gap: 12px; max-width: 400px; margin: 25px auto; padding: 0 15px; box-sizing: border-box;">
-        <button style="flex: 1; background: #2e7d32; color: white; padding: 14px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(46,125,50,0.3);" onclick="executeVoucherPrint()">🖨️ PRINT SHEET</button>
-        <button style="flex: 1; background: #c62828; color: white; padding: 14px; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(198,40,40,0.3);" onclick="closePrintView()">❌ CLOSE SHEET</button>
+    <div id="printControlsEngine" style="display: flex; flex-wrap: wrap; gap: 10px; max-width: 440px; margin: 25px auto; padding: 0 15px; box-sizing: border-box;">
+        <button id="savePdfBtn" style="flex: 1; min-width: 130px; background: #0d47a1; color: white; padding: 14px; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 10px rgba(13,71,161,0.25);" onclick="downloadVoucherPdf()">⬇️ SAVE PDF</button>
+        <button style="flex: 1; min-width: 130px; background: #2e7d32; color: white; padding: 14px; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 10px rgba(46,125,50,0.25);" onclick="executeVoucherPrint()">🖨️ PRINT SHEET</button>
+        <button style="width: 100%; background: #c62828; color: white; padding: 12px; border: none; border-radius: 10px; font-weight: 800; font-size: 13px; cursor: pointer; box-shadow: 0 4px 10px rgba(198,40,40,0.25);" onclick="closePrintView()">❌ CLOSE SHEET</button>
     </div>
 </div>
 
@@ -282,6 +547,7 @@
 
     let activeReprintTimestamp = null;
     let currentlyLoadedDataPayload = null;
+    let returnAfterPrintTimer = null;
 
     window.addEventListener('DOMContentLoaded', () => {
         fetch(`${API_BASE_URL}/api/ping`).catch(() => {});
@@ -341,6 +607,22 @@
             });
         });
     });
+
+    function formatGroupedPin(rawPin) {
+        const cleaned = String(rawPin || '').replace(/\s+/g, '');
+        if (/^\d{8,}$/.test(cleaned)) {
+            return cleaned.replace(/(\d{4})(?=\d)/g, '$1 ');
+        }
+        return String(rawPin || 'N/A');
+    }
+
+    function setPdfStatus(msg) {
+        const el = document.getElementById('pdfStatusMsg');
+        if (!el) return;
+        if (!msg) { el.style.display = 'none'; el.innerText = ''; return; }
+        el.style.display = 'block';
+        el.innerText = msg;
+    }
 
     function toggleBrandForm() {
         const form = document.getElementById('brandFormContainer');
@@ -627,7 +909,8 @@
                         network: transactionRecord.network || detectedNetwork,
                         amount: transactionRecord.amount,
                         brandName: (transactionRecord.brandName || "DNEZERLINKS").toUpperCase(),
-                        pins: transactionRecord.pins
+                        pins: transactionRecord.pins,
+                        reference: transactionRecord.reference || lastRefKey
                     };
 
                     if (!dataPayload.pins || dataPayload.pins.length === 0) {
@@ -671,9 +954,10 @@
         }
     }
 
-    /* EXACT DYNAMIC RENDERING PROFILE LOGIC FROM HISTORY.HTML */
+    /* EXACT DYNAMIC RENDERING PROFILE LOGIC MATCHED TO HISTORY.HTML */
     function buildVoucherCanvas(profileMode, data) {
         currentlyLoadedDataPayload = data;
+        setPdfStatus('');
 
         document.getElementById('mainFormContainer').style.display = 'none';
         document.getElementById('bottomNav').style.display = 'none';
@@ -706,7 +990,7 @@
             formattedTimestamp = `${day}/${month}/${year}, ${strHr}:${minutes} ${ampm}`;
         }
 
-        let targetNetwork = data.network.toUpperCase();
+        let targetNetwork = String(data.network || 'MTN').toUpperCase();
         const brandUpper = fallbackBrandHeader.toUpperCase();
         if (targetNetwork.startsWith(brandUpper)) {
             targetNetwork = targetNetwork.replace(brandUpper, '').trim();
@@ -725,49 +1009,150 @@
         }
 
         finalPinsArray.forEach((item) => {
-            const voucherPinValue = item.pin || item.pin_code || (typeof item === 'string' ? item : 'N/A');
+            const rawVoucherPin = item.pin || item.pin_code || (typeof item === 'string' ? item : 'N/A');
+            const voucherPinValue = formatGroupedPin(rawVoucherPin);
             const voucherSerialValue = item.serial || item.serial_number || 'N/A';
             const individualCardAmount = data.amount || '0';
+            const formattedAmount = '₦' + parseFloat(individualCardAmount).toLocaleString();
 
             const ticketCard = document.createElement('div');
             ticketCard.className = 'pin-ticket';
-            ticketCard.innerHTML = `
-                <div class="ticket-top-wrapper">
-                    <div class="ticket-header">${fallbackBrandHeader}</div>
-                    <div class="logo-box ${logoClass}"></div>
-                </div>
-                <div class="ticket-brand">${targetNetwork} ₦${parseFloat(individualCardAmount).toLocaleString()}</div>
-                <div class="pin-row">
-                    <span class="pin-label">PIN:</span>
-                    <span class="pin-code">${voucherPinValue}</span>
-                </div>
-                <div class="serial-row">Serial Number: ${voucherSerialValue}</div>
-                <div class="ticket-footer">
-                    Load: ${activeUssd} | Customer Care: ${customerCareNumber}
-                    <div class="ticket-timestamp">${formattedTimestamp}</div>
-                </div>
-            `;
+            ticketCard.innerHTML =
+                '<div class="ticket-top-wrapper">' +
+                    '<div class="ticket-header">' + fallbackBrandHeader + '</div>' +
+                    '<div class="ticket-amount-inline">' + formattedAmount + '</div>' +
+                    '<div class="logo-box ' + logoClass + '"></div>' +
+                '</div>' +
+                '<div class="pin-row">' +
+                    '<span class="pin-label">PIN:</span>' +
+                    '<span class="pin-code">' + voucherPinValue + '</span>' +
+                '</div>' +
+                '<div class="serial-row">Serial Number: ' + voucherSerialValue + '</div>' +
+                '<div class="ticket-footer">' +
+                    'Load: ' + activeUssd + ' | Customer Care: ' + customerCareNumber +
+                    '<div class="ticket-timestamp">' + formattedTimestamp + '</div>' +
+                '</div>';
             gridContainer.appendChild(ticketCard);
         });
 
         wrapper.appendChild(gridContainer);
+        document.getElementById('paperSelectionControl').style.display = 'flex';
         document.getElementById('printArea').style.display = 'block';
         window.scrollTo(0, 0);
     }
 
+    async function downloadVoucherPdf() {
+        const wrapper = document.getElementById('ticketsWrapper');
+        const btn = document.getElementById('savePdfBtn');
+        if (!wrapper || !wrapper.innerHTML.trim()) return setPdfStatus('❌ No voucher content available to export.');
+        if (typeof html2pdf === 'undefined') return setPdfStatus('❌ PDF library failed to load. Use Print Sheet as fallback.');
+
+        const mode = document.getElementById('paperTypeSelector')?.value || 'a4';
+        const refPart = (currentlyLoadedDataPayload?.reference || 'voucher').toString().replace(/[^A-Z0-9_-]/gi, '_');
+        const filename = `Dnezerlinks_${mode.toUpperCase()}_${refPart}.pdf`;
+
+        const exportHost = document.createElement('div');
+        exportHost.className = 'pdf-export-wrapper';
+        exportHost.style.position = 'fixed';
+        exportHost.style.left = '0';
+        exportHost.style.top = '0';
+        exportHost.style.zIndex = '9999';
+        exportHost.style.background = '#ffffff';
+        exportHost.style.padding = mode === 'pos' ? '1.5mm' : '2mm';
+        exportHost.style.width = mode === 'pos' ? '57mm' : '210mm';
+        exportHost.style.overflow = 'visible';
+
+        const clone = wrapper.cloneNode(true);
+        clone.style.display = 'block';
+        clone.style.visibility = 'visible';
+        clone.style.width = '100%';
+        exportHost.appendChild(clone);
+        document.body.appendChild(exportHost);
+
+        btn.disabled = true;
+        const prevLabel = btn.innerText;
+        btn.innerText = '⏳ GENERATING PDF...';
+        setPdfStatus(mode === 'pos' ? 'Saving thermal PDF on ISO B9...' : 'Saving PDF on ISO A4...');
+
+        try {
+            if (document.fonts && document.fonts.ready) {
+                await document.fonts.ready;
+            }
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+            const targetEl = exportHost.firstElementChild || exportHost;
+            const rect = targetEl.getBoundingClientRect();
+
+            const opt = mode === 'pos'
+                ? {
+                    margin: [1.5, 1.5, 1.5, 1.5],
+                    filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        backgroundColor: '#ffffff',
+                        logging: false,
+                        width: Math.ceil(rect.width || 215),
+                        height: Math.ceil(rect.height || 300),
+                        scrollX: 0,
+                        scrollY: 0
+                    },
+                    jsPDF: { unit: 'mm', format: [57, 80], orientation: 'portrait' }
+                }
+                : {
+                    margin: [3, 3, 3, 3],
+                    filename,
+                    image: { type: 'jpeg', quality: 0.98 },
+                    html2canvas: {
+                        scale: 2,
+                        useCORS: true,
+                        allowTaint: true,
+                        backgroundColor: '#ffffff',
+                        logging: false,
+                        width: Math.ceil(rect.width || 794),
+                        height: Math.ceil(rect.height || 1122),
+                        scrollX: 0,
+                        scrollY: 0
+                    },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                };
+
+            await html2pdf().set(opt).from(targetEl).save();
+            setPdfStatus('✅ PDF saved.');
+        } catch (err) {
+            console.error('PDF export failed:', err);
+            setPdfStatus('❌ Could not save PDF directly. Use Print Sheet → Save as PDF.');
+        } finally {
+            exportHost.remove();
+            btn.disabled = false;
+            btn.innerText = prevLabel;
+        }
+    }
+
     function executeVoucherPrint() {
         document.body.classList.add('printing-vouchers');
+        window.addEventListener('afterprint', closePrintView, { once: true });
+        returnAfterPrintTimer = setTimeout(closePrintView, 1500);
         window.print();
     }
 
     function closePrintView() {
+        if (returnAfterPrintTimer) {
+            clearTimeout(returnAfterPrintTimer);
+            returnAfterPrintTimer = null;
+        }
+        window.removeEventListener('afterprint', closePrintView);
         document.body.classList.remove('printing-vouchers');
+        setPdfStatus('');
         document.getElementById('printArea').style.display = 'none';
         document.getElementById('mainFormContainer').style.display = 'block';
         document.getElementById('bottomNav').style.display = 'flex';
         activeReprintTimestamp = null;
         currentlyLoadedDataPayload = null;
         clearBanners();
+        window.scrollTo(0, 0);
     }
 </script>
 </body>
