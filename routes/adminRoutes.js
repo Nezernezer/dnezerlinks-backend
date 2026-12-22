@@ -5,6 +5,8 @@ const admin = require('firebase-admin');
 const {
     SUPPORT_ERROR_MESSAGE,
     isRestrictedUser,
+    getRestrictionState,
+    formatSuspensionDuration,
     evaluateUserActivityGuard,
     checkUserActivityGuard
 } = require('../userActivityGuard');
@@ -114,6 +116,197 @@ function resolveClubkonnectCredentials() {
     return null;
 }
 
+// POST /api/admin/check-session
+router.post('/check-session', async (req, res) => {
+    try {
+        const authHeader = req.headers.authorization || '';
+        if (!authHeader.startsWith('Bearer ')) {
+            return res.status(401).json({ success: false, error: 'Missing authorization token.' });
+        }
+
+        const decoded = await admin.auth().verifyIdToken(authHeader.split('Bearer ')[1].trim());
+        const snap = await admin.database().ref(`users/${decoded.uid}`).once('value');
+        const user = snap.val();
+
+        if (!user) {
+            return res.status(404).json({ success: false, error: 'User record not found.' });
+        }
+
+        const state = getRestrictionState(user);
+
+        if (state.type === 'blocked') {
+            return res.status(403).json({
+                success: false,
+                allowed: false,
+                forceLogout: true,
+                code: 'ACCOUNT_BLOCKED',
+                reason: state.reason,
+                error: state.error
+            });
+        }
+
+        if (state.type === 'suspended') {
+            return res.status(403).json({
+                success: false,
+                allowed: false,
+                forceLogout: false,
+                code: 'ACCOUNT_SUSPENDED',
+                suspendedUntil: state.suspendedUntil || null,
+                reason: state.reason,
+                error: state.error
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            allowed: true,
+            forceLogout: false,
+            code: state.restricted ? state.code : 'ACTIVE',
+            frozen: Boolean(user.activities_frozen === true),
+            reason: state.reason,
+            error: state.restricted ? state.error : null
+        });
+    } catch (err) {
+        console.error('check-session error:', err.message);
+        return res.status(500).json({ success: false, error: SUPPORT_ERROR_MESSAGE });
+    }
+});
+
+// POST /api/admin/moderation
+// actions: 'block' | 'unblock' | 'suspend' | 'unsuspend' | 'freeze' | 'unfreeze'
+router.post('/moderation', async (req, res) => {
+    try {
+        const ctx = await resolveAdminContext(req);
+        if (!ctx.ok) {
+            return res.status(ctx.status).json({ success: false, error: ctx.error });
+        }
+
+        const { targetUid, action, reason, durationMs, durationLabel } = req.body || {};
+        const cleanAction = String(action || '').trim().toLowerCase();
+        const cleanReason = String(reason || '').trim();
+
+        const roleMap = {
+            block: ctx.roles.canBlockUsers,
+            unblock: ctx.roles.canBlockUsers,
+            suspend: ctx.roles.canSuspendUsers,
+            unsuspend: ctx.roles.canSuspendUsers,
+            freeze: ctx.roles.canFreezeActivities,
+            unfreeze: ctx.roles.canFreezeActivities
+        };
+
+        if (!Object.prototype.hasOwnProperty.call(roleMap, cleanAction)) {
+            return res.status(400).json({ success: false, error: 'Invalid moderation action.' });
+        }
+        if (!ctx.isMaster && !roleMap[cleanAction]) {
+            return res.status(403).json({ success: false, error: 'Access denied.' });
+        }
+        if (!targetUid || String(targetUid).includes('.')) {
+            return res.status(400).json({ success: false, error: 'Invalid targetUid.' });
+        }
+
+        const needsReason = ['block', 'suspend', 'freeze'].includes(cleanAction);
+        if (needsReason && !cleanReason) {
+            return res.status(400).json({ success: false, error: 'A reason is required for this action.' });
+        }
+
+        const userRef = admin.database().ref(`users/${targetUid}`);
+        const snap = await userRef.once('value');
+        const currentUser = snap.val();
+        if (!currentUser) {
+            return res.status(404).json({ success: false, error: 'Target user not found.' });
+        }
+
+        const now = Date.now();
+        let updates = {};
+
+        if (cleanAction === 'block') {
+            updates = {
+                account_status: 'blocked',
+                activities_frozen: true,
+                blocked_at: now,
+                frozen_at: currentUser.frozen_at || now,
+                restriction_reason: cleanReason,
+                block_reason: cleanReason
+            };
+            await admin.auth().updateUser(targetUid, { disabled: true }).catch((e) => {
+                console.warn('Auth disable warning:', e.message);
+            });
+        } else if (cleanAction === 'unblock') {
+            updates = {
+                account_status: 'active',
+                activities_frozen: false,
+                suspended_until: null,
+                suspension_duration_label: null,
+                restriction_reason: null,
+                block_reason: null,
+                suspension_reason: null,
+                freeze_reason: null,
+                blocked_at: null,
+                suspended_at: null,
+                frozen_at: null
+            };
+            await admin.auth().updateUser(targetUid, { disabled: false }).catch((e) => {
+                console.warn('Auth enable warning:', e.message);
+            });
+        } else if (cleanAction === 'suspend') {
+            const ms = Number(durationMs || 0);
+            if (!Number.isFinite(ms) || ms <= 0) {
+                return res.status(400).json({ success: false, error: 'Valid suspension durationMs is required.' });
+            }
+            const suspendedUntil = now + ms;
+            const computedLabel = String(durationLabel || '').trim() || formatSuspensionDuration(suspendedUntil, now);
+            updates = {
+                account_status: 'suspended',
+                suspended_at: now,
+                suspended_until: suspendedUntil,
+                suspension_duration_label: computedLabel,
+                restriction_reason: cleanReason,
+                suspension_reason: cleanReason
+            };
+        } else if (cleanAction === 'unsuspend') {
+            updates = {
+                account_status: currentUser.activities_frozen === true ? 'frozen' : 'active',
+                suspended_until: null,
+                suspension_duration_label: null,
+                suspension_reason: null,
+                suspended_at: null,
+                restriction_reason: currentUser.activities_frozen === true ? (currentUser.freeze_reason || null) : null
+            };
+        } else if (cleanAction === 'freeze') {
+            updates = {
+                activities_frozen: true,
+                frozen_at: now,
+                restriction_reason: cleanReason,
+                freeze_reason: cleanReason
+            };
+        } else if (cleanAction === 'unfreeze') {
+            updates = {
+                activities_frozen: false,
+                frozen_at: null,
+                freeze_reason: null,
+                restriction_reason: currentUser.account_status === 'suspended'
+                    ? (currentUser.suspension_reason || null)
+                    : null
+            };
+        }
+
+        await userRef.update(updates);
+
+        await admin.database().ref(`moderation_logs/${targetUid}`).push({
+            action: cleanAction,
+            reason: needsReason ? cleanReason : 'Lifted',
+            by: ctx.uid,
+            at: now,
+            suspendedUntil: updates.suspended_until || null
+        });
+
+        return res.status(200).json({ success: true, action: cleanAction, targetUid });
+    } catch (err) {
+        console.error('moderation error:', err.message);
+        return res.status(500).json({ success: false, error: SUPPORT_ERROR_MESSAGE });
+    }
+});
+
 // Maps to: POST /api/admin/check-user-activity
 router.post('/check-user-activity', async (req, res) => {
     try {
@@ -131,6 +324,7 @@ router.post('/check-user-activity', async (req, res) => {
             return res.status(result.status).json({
                 allowed: false,
                 code: result.code,
+                forceLogout: Boolean(result.forceLogout),
                 error: result.error
             });
         }

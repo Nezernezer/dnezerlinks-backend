@@ -24,18 +24,15 @@ try {
 
 const app = express();
 
-// CORS Configuration
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'x-billstack-signature']
 }));
 
-// 1. GLOBAL JSON PARSER MUST COME FIRST so req.body is universally available
 app.use(express.json({ type: ['application/json', 'text/plain', 'application/vnd.api+json'] }));
 app.use(express.urlencoded({ extended: true }));
 
-// Firebase Auth token extractor middleware
 const extractUser = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -52,14 +49,12 @@ const extractUser = async (req, res, next) => {
 
 app.use(extractUser);
 
-// 2. Public webhook and account routes mounted explicitly (funding exempt)
 app.use('/api/webhook', require('./routes/webhookRoutes'));
 app.use('/api/billstack/webhook', require('./routes/webhookRoutes'));
 app.use('/api/account', require('./routes/accountRoutes'));
 app.use('/webhook', require('./routes/fbchat/controlroom'));
 app.use('/whatsapp-webhook', require('./routes/wachat/controlroom'));
 
-// Security gatekeeper for /api routes
 const securityGatekeeper = async (req, res, next) => {
     if (
         req.method === 'GET' ||
@@ -85,7 +80,6 @@ const securityGatekeeper = async (req, res, next) => {
     }
 
     try {
-        // Balance-first, restriction-second guard across ALL non-exempt POST routes (including /sendmoney/transfer)
         const amount = extractAmount(req);
         const guardResult = await evaluateUserActivityGuard(activeUid, amount);
         console.log('[GATEKEEPER]', req.method, req.originalUrl, 'uid=', activeUid, 'allowed=', guardResult.allowed, 'code=', guardResult.code || 'OK');
@@ -94,11 +88,11 @@ const securityGatekeeper = async (req, res, next) => {
             return res.status(guardResult.status).json({
                 success: false,
                 code: guardResult.code,
+                forceLogout: Boolean(guardResult.forceLogout),
                 error: guardResult.error
             });
         }
 
-        // Email lookup & sendmoney transfer verify PIN inside their own handlers
         if (req.path.startsWith('/sendmoney')) {
             return next();
         }
