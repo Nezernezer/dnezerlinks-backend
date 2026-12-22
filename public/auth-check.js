@@ -1,13 +1,12 @@
 const BACKEND_URL = "https://api.dlinks.name.ng";
+const isLoginPage = window.location.pathname.endsWith('/login.html');
 
-// 1. Local session presence check
 const activeUser = localStorage.getItem('currentUser');
-if (!activeUser) {
+if (!activeUser && !isLoginPage) {
     alert("Please login to access Dnezerlinks services.");
     window.location.href = "/login.html";
 }
 
-// 2. Backend block/restriction enforcement
 async function enforceSessionGuard(user) {
     try {
         let token = "";
@@ -16,7 +15,6 @@ async function enforceSessionGuard(user) {
         } else if (typeof firebase !== "undefined" && firebase.auth && firebase.auth().currentUser) {
             token = await firebase.auth().currentUser.getIdToken();
         }
-
         if (!token) return;
 
         const res = await fetch(`${BACKEND_URL}/api/admin/check-session`, {
@@ -30,7 +28,10 @@ async function enforceSessionGuard(user) {
 
         if (data.code === "ACCOUNT_BLOCKED" || data.forceLogout === true) {
             try {
-                localStorage.clear();
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('userEmail');
+                localStorage.removeItem('dnezer_saved_email');
+                localStorage.removeItem('dnezer_saved_pass');
                 sessionStorage.clear();
             } catch (_) {}
 
@@ -41,11 +42,8 @@ async function enforceSessionGuard(user) {
             const msg = encodeURIComponent(
                 data.error || "Your account has been blocked. Please contact customer support."
             );
-
-            if (!window.location.pathname.endsWith("/login.html")) {
+            if (!isLoginPage) {
                 window.location.replace(`/login.html?blocked=1&msg=${msg}`);
-            } else {
-                window.dispatchEvent(new CustomEvent("dlinks:account-blocked", { detail: data }));
             }
         }
     } catch (err) {
@@ -61,7 +59,6 @@ if (typeof firebase !== "undefined" && firebase.auth) {
     });
 }
 
-// 3. Global Footer Injection
 window.addEventListener('load', function() {
     const footer = document.createElement('div');
     footer.className = 'footer-info';

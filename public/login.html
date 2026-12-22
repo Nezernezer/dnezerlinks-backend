@@ -25,9 +25,7 @@
             --shadow: 0 12px 40px rgba(13, 71, 161, 0.15);
             --shadow-soft: 0 4px 16px rgba(13, 71, 161, 0.08);
         }
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: linear-gradient(160deg, #e3f2fd 0%, #f0f4ff 40%, #e8eef7 100%);
@@ -40,7 +38,6 @@
             padding: 0;
             color: var(--text);
         }
-
         .top-banner {
             width: 100%;
             background: linear-gradient(135deg, var(--main) 0%, var(--main-dark) 50%, #1565c0 100%);
@@ -64,7 +61,6 @@
             height: 3px;
             background: linear-gradient(90deg, var(--warn), #ffb74d, var(--warn));
         }
-
         .auth-wrapper-container {
             flex: 1;
             display: flex;
@@ -94,7 +90,6 @@
             height: 4px;
             background: linear-gradient(90deg, var(--main), var(--main-light), var(--warn));
         }
-
         h2 {
             color: var(--main);
             text-align: center;
@@ -110,9 +105,8 @@
             font-size: 16px;
             font-weight: 600;
         }
-
         .status-msg {
-            height: 45px;
+            min-height: 45px;
             text-align: center;
             font-size: 12px;
             color: var(--muted);
@@ -121,7 +115,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 0 5px;
+            padding: 6px 8px;
             transition: color 0.3s ease;
             background: linear-gradient(90deg, transparent, var(--main-soft), transparent);
             border-radius: 8px;
@@ -131,6 +125,11 @@
             font-weight: 700;
             background: linear-gradient(90deg, transparent, #ffebee, transparent);
         }
+        .status-msg.warn-active {
+            color: #e65100 !important;
+            font-weight: 700;
+            background: linear-gradient(90deg, transparent, #fff3e0, transparent);
+        }
         .status-msg::after {
             content: '|';
             animation: blink 0.7s infinite;
@@ -138,7 +137,6 @@
             color: var(--main-light);
         }
         @keyframes blink { 50% { opacity: 0; } }
-
         input, select {
             width: 100%;
             padding: 13px 14px;
@@ -157,10 +155,7 @@
             background: #fff;
             box-shadow: 0 0 0 3px rgba(13, 71, 161, 0.12);
         }
-        input::placeholder {
-            color: #90a4ae;
-        }
-
+        input::placeholder { color: #90a4ae; }
         .password-wrapper { margin: 0 0 8px 0; }
         .password-container {
             display: flex;
@@ -185,9 +180,7 @@
             background: transparent;
             box-shadow: none;
         }
-        .password-container input:focus {
-            box-shadow: none;
-        }
+        .password-container input:focus { box-shadow: none; }
         .show-label {
             display: flex;
             align-items: center;
@@ -203,7 +196,6 @@
             margin-right: 5px;
             accent-color: var(--main);
         }
-
         button {
             width: 100%;
             padding: 13px;
@@ -233,8 +225,6 @@
             transform: none;
             box-shadow: none;
         }
-
-        /* Google Sign-In Button Styling */
         .google-btn {
             background: #fff;
             color: #333;
@@ -252,11 +242,7 @@
             box-shadow: 0 4px 12px rgba(13, 71, 161, 0.15);
             transform: translateY(-1px);
         }
-        .google-btn img {
-            width: 18px;
-            height: 18px;
-        }
-
+        .google-btn img { width: 18px; height: 18px; }
         .auth-divider {
             display: flex;
             align-items: center;
@@ -273,7 +259,6 @@
         }
         .auth-divider::before { margin-right: 10px; }
         .auth-divider::after { margin-left: 10px; }
-
         .link {
             text-align: center;
             font-size: 13px;
@@ -283,12 +268,8 @@
             font-weight: 600;
             transition: color 0.2s;
         }
-        .link:hover {
-            color: var(--main-dark);
-            text-decoration: underline;
-        }
+        .link:hover { color: var(--main-dark); text-decoration: underline; }
         .hidden { display: none; }
-
         .loading {
             width: 100%;
             height: 3px;
@@ -308,7 +289,6 @@
             0% { transform: translateX(-100%); }
             100% { transform: translateX(100%); }
         }
-
         .contact-fab {
             position: fixed;
             bottom: 25px;
@@ -328,12 +308,8 @@
             justify-content: center;
             transition: transform 0.2s, box-shadow 0.2s;
         }
-        .contact-fab:hover {
-            transform: scale(1.08);
-            box-shadow: 0 8px 28px rgba(13, 71, 161, 0.55);
-        }
+        .contact-fab:hover { transform: scale(1.08); box-shadow: 0 8px 28px rgba(13, 71, 161, 0.55); }
         .contact-fab:active { transform: scale(0.92); }
-
         .contact-modal {
             display: none;
             position: fixed;
@@ -375,12 +351,7 @@
             padding-bottom: 14px;
             margin-bottom: 20px;
         }
-        .contact-modal-header h3 {
-            margin: 0;
-            color: var(--main);
-            font-size: 1.3rem;
-            font-weight: 700;
-        }
+        .contact-modal-header h3 { margin: 0; color: var(--main); font-size: 1.3rem; font-weight: 700; }
         .contact-close-btn {
             font-size: 26px;
             font-weight: bold;
@@ -393,7 +364,6 @@
             line-height: 1;
         }
         .contact-close-btn:hover { color: var(--error); }
-
         .contact-channel-item {
             text-align: left;
             margin-bottom: 20px;
@@ -411,13 +381,7 @@
             margin-bottom: 4px;
             letter-spacing: 0.5px;
         }
-        .contact-channel-value {
-            font-size: 14px;
-            color: var(--text);
-            font-weight: 600;
-            margin-bottom: 10px;
-            word-break: break-all;
-        }
+        .contact-channel-value { font-size: 14px; color: var(--text); font-weight: 600; margin-bottom: 10px; word-break: break-all; }
         .contact-action-btn {
             display: flex;
             align-items: center;
@@ -436,19 +400,9 @@
         }
         .contact-action-btn:hover { transform: translateY(-1px); }
         .contact-action-btn:active { opacity: 0.85; transform: none; }
-        .btn-email {
-            background: linear-gradient(135deg, #e3f2fd, #bbdefb);
-            color: #0D47A1;
-        }
-        .btn-whatsapp {
-            background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
-            color: #2e7d32;
-        }
-        .btn-call {
-            background: linear-gradient(135deg, #fff8e1, #ffe0b2);
-            color: #e65100;
-        }
-
+        .btn-email { background: linear-gradient(135deg, #e3f2fd, #bbdefb); color: #0D47A1; }
+        .btn-whatsapp { background: linear-gradient(135deg, #e8f5e9, #c8e6c9); color: #2e7d32; }
+        .btn-call { background: linear-gradient(135deg, #fff8e1, #ffe0b2); color: #e65100; }
         .success-overlay {
             display: none;
             position: fixed;
@@ -462,10 +416,7 @@
             opacity: 0;
             transition: opacity 0.35s ease;
         }
-        .success-overlay.show {
-            display: flex;
-            opacity: 1;
-        }
+        .success-overlay.show { display: flex; opacity: 1; }
         .success-card {
             background: #fff;
             border-radius: 24px;
@@ -480,10 +431,7 @@
             position: relative;
             overflow: hidden;
         }
-        .success-overlay.show .success-card {
-            transform: scale(1);
-            opacity: 1;
-        }
+        .success-overlay.show .success-card { transform: scale(1); opacity: 1; }
         .success-card::before {
             content: '';
             position: absolute;
@@ -506,10 +454,7 @@
             position: relative;
             animation: checkPop 0.5s 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
         }
-        @keyframes checkPop {
-            0% { transform: scale(0); }
-            100% { transform: scale(1); }
-        }
+        @keyframes checkPop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
         .checkmark-circle svg {
             width: 44px;
             height: 44px;
@@ -522,9 +467,7 @@
             stroke-dashoffset: 60;
             animation: drawCheck 0.5s 0.45s ease forwards;
         }
-        @keyframes drawCheck {
-            to { stroke-dashoffset: 0; }
-        }
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
         .success-title {
             font-size: 22px;
             font-weight: 800;
@@ -540,10 +483,7 @@
             opacity: 0;
             animation: fadeUp 0.4s 0.75s ease forwards;
         }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         .success-bar {
             height: 4px;
             background: #e8f5e9;
@@ -559,9 +499,7 @@
             border-radius: 4px;
             animation: fillBar 1.4s 1s ease forwards;
         }
-        @keyframes fillBar {
-            to { width: 100%; }
-        }
+        @keyframes fillBar { to { width: 100%; } }
         .particle {
             position: absolute;
             width: 8px;
@@ -570,9 +508,7 @@
             pointer-events: none;
             opacity: 0;
         }
-        .success-overlay.show .particle {
-            animation: particleFly 1.2s ease-out forwards;
-        }
+        .success-overlay.show .particle { animation: particleFly 1.2s ease-out forwards; }
         @keyframes particleFly {
             0% { opacity: 1; transform: translate(0, 0) scale(1); }
             100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0); }
@@ -584,7 +520,6 @@
 <div class="top-banner">Dnezerlinks</div>
 
 <div class="auth-wrapper-container">
-    <!-- LOGIN BOX -->
     <div class="card" id="loginBox">
         <h2>Dnezerlinks</h2>
         <div class="status-msg" id="loginStatus"></div>
@@ -597,19 +532,16 @@
         </div>
         <div class="loading" id="lLoad"><div class="bar"></div></div>
         <button id="lBtn" onclick="handleLogin()">Login</button>
-        
         <div class="auth-divider">OR</div>
         <button type="button" class="google-btn" onclick="handleGoogleAuth()">
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
             Sign in with Google
         </button>
-
         <div class="link" onclick="toggle('regBox')">Create Account</div>
         <div class="link" onclick="toggle('forgotBox')" style="font-size: 11px; color: #888; margin-bottom: 5px;">Forgot Password?</div>
         <div class="link" onclick="toggle('recoverEmailBox')" style="font-size: 11px; color: #d32f2f; margin-top: 5px;">Forget Email?</div>
     </div>
 
-    <!-- REGISTRATION BOX -->
     <div class="card hidden" id="regBox">
         <h2>Dnezerlinks</h2>
         <h3>Join Us</h3>
@@ -626,17 +558,14 @@
         </div>
         <div class="loading" id="rLoad"><div class="bar"></div></div>
         <button id="rBtn" onclick="handleRegister()">Sign Up</button>
-
         <div class="auth-divider">OR</div>
         <button type="button" class="google-btn" onclick="handleGoogleAuth()">
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
             Sign up with Google
         </button>
-
         <div class="link" onclick="toggle('loginBox')">Back to Login</div>
     </div>
 
-    <!-- FORGOT PASSWORD BOX -->
     <div class="card hidden" id="forgotBox">
         <h2>Reset</h2>
         <input type="email" id="fEmail" placeholder="Your Email" autocomplete="email">
@@ -645,7 +574,6 @@
         <div class="link" onclick="toggle('loginBox')">Back</div>
     </div>
 
-    <!-- EMAIL RECOVERY BOX -->
     <div class="card hidden" id="recoverEmailBox">
         <h2>Recover Email</h2>
         <div class="status-msg" id="recoverEmailStatus"></div>
@@ -670,19 +598,16 @@
             <h3>CONTACT US</h3>
             <button class="contact-close-btn" onclick="closeContactModal()">&times;</button>
         </div>
-
         <div class="contact-channel-item">
             <label>Email Address</label>
             <div class="contact-channel-value">dnezerlinks@gmail.com</div>
             <a href="mailto:dnezerlinks@gmail.com" class="contact-action-btn btn-email">✉️ Send Email</a>
         </div>
-
         <div class="contact-channel-item">
             <label>Whatsapp Connection</label>
             <div class="contact-channel-value">08117776509</div>
             <a href="https://wa.me/2348117776509" target="_blank" class="contact-action-btn btn-whatsapp">💬 Chat on WhatsApp</a>
         </div>
-
         <div class="contact-channel-item">
             <label>Phone Hotlines</label>
             <div class="contact-channel-value">08117776509</div>
@@ -705,6 +630,9 @@
 </div>
 
 <script>
+    const BACKEND_URL = "https://api.dlinks.name.ng";
+    const SUPPORT_BLOCK_MSG = "Your account has been blocked. Please contact customer support.";
+
     function showNativeToast(message) {
         if (window.AndroidNative && typeof window.AndroidNative.showToast === 'function') {
             window.AndroidNative.showToast(message);
@@ -729,11 +657,9 @@
         setTimeout(() => { badge.style.opacity = '0'; }, 3000);
     }
 
-    // --- Aggressively trigger biometric ONLY IF credentials exist (Subsequent visits) ---
     function checkAndTriggerBiometric() {
         const savedEmail = localStorage.getItem('dnezer_saved_email');
         const savedPass = localStorage.getItem('dnezer_saved_pass');
-
         if (savedEmail && savedPass) {
             if (window.AndroidNative && typeof window.AndroidNative.triggerBiometric === 'function') {
                 window.AndroidNative.triggerBiometric();
@@ -751,41 +677,8 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
-    // Force LocalStorage persistence to prevent missing initial state errors on mobile WebViews & browsers
     auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch((error) => {
         console.error("Auth persistence error:", error.message);
-    });
-
-    // Handle Google Redirect Result on Page Load
-    window.addEventListener("load", function() {
-        setTimeout(checkAndTriggerBiometric, 400);
-
-        auth.getRedirectResult().then(async (result) => {
-            if (result && result.user) {
-                const user = result.user;
-                const userRef = db.ref('users/' + user.uid);
-                const snapshot = await userRef.once('value');
-
-                if (!snapshot.exists()) {
-                    await userRef.set({
-                        name: user.displayName || "Google User",
-                        email: user.email,
-                        phone: user.phoneNumber || "",
-                        address: "",
-                        balance: 0,
-                        account_status: "active",
-                        joined: Date.now()
-                    });
-                }
-
-                localStorage.setItem('userEmail', user.email);
-                playLoginSuccess();
-            }
-        }).catch((error) => {
-            if (error.code !== "auth/no-auth-event") {
-                setStatus("Google Sign-In Failed: " + error.message, true);
-            }
-        });
     });
 
     let currentText = "Please login with your details below";
@@ -799,7 +692,6 @@
     function runTyping() {
         const statusEl = document.getElementById(activeStatusId);
         if (!statusEl) return;
-
         if (!isDeleting) {
             displayedText = currentText.substring(0, charIdx++);
             if (charIdx > currentText.length) {
@@ -815,9 +707,9 @@
         setTimeout(runTyping, isDeleting ? 30 : 50);
     }
 
-    function setStatus(msg, isCustomError = false) {
+    function setStatus(msg, isCustomError = false, isWarn = false) {
         if (errorHoldTimeout) {
-            if (!isCustomError) {
+            if (!isCustomError && !isWarn) {
                 fallbackStoredText = msg;
                 return;
             }
@@ -826,87 +718,154 @@
         }
 
         const statusEl = document.getElementById(activeStatusId);
-        if (isCustomError && statusEl) {
-            statusEl.classList.add('error-active');
-            if (activeStatusId === "loginStatus") {
-                fallbackStoredText = "Please login with your details below";
-            } else if (activeStatusId === "regStatus") {
-                fallbackStoredText = "Welcome, please touch any field below for me to guide you.";
-            } else {
-                fallbackStoredText = "Provide details below to review your missing registration credentials.";
-            }
-
+        if ((isCustomError || isWarn) && statusEl) {
+            statusEl.classList.remove('error-active', 'warn-active');
+            statusEl.classList.add(isWarn ? 'warn-active' : 'error-active');
+            fallbackStoredText = "Please login with your details below";
             currentText = msg;
             charIdx = 0;
             isDeleting = false;
-
             errorHoldTimeout = setTimeout(() => {
-                if (statusEl) statusEl.classList.remove('error-active');
+                if (statusEl) statusEl.classList.remove('error-active', 'warn-active');
                 errorHoldTimeout = null;
                 currentText = fallbackStoredText;
                 charIdx = 0;
                 isDeleting = false;
-            }, 10000);
+            }, 12000);
             return;
         }
 
-        if(currentText === msg) return;
+        if (currentText === msg) return;
         currentText = msg;
         charIdx = 0;
         isDeleting = false;
     }
 
+    async function forceLogoutBlockedUser(message) {
+        const finalMsg = message || SUPPORT_BLOCK_MSG;
+        try {
+            localStorage.removeItem('currentUser');
+            localStorage.removeItem('userEmail');
+            localStorage.removeItem('dnezer_saved_email');
+            localStorage.removeItem('dnezer_saved_pass');
+            sessionStorage.clear();
+        } catch (_) {}
+        await auth.signOut().catch(() => {});
+        activeStatusId = "loginStatus";
+        setStatus(finalMsg, true, false);
+        showNativeToast(finalMsg);
+        const lBtn = document.getElementById('lBtn');
+        const lLoad = document.getElementById('lLoad');
+        if (lLoad) lLoad.style.display = 'none';
+        if (lBtn) lBtn.disabled = false;
+    }
+
+    async function verifySessionWithBackend(user) {
+        if (!user) return { ok: false, blocked: true, error: SUPPORT_BLOCK_MSG };
+        const token = await user.getIdToken(true);
+        const res = await fetch(`${BACKEND_URL}/api/admin/check-session`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            }
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (data.code === "ACCOUNT_BLOCKED" || data.forceLogout === true) {
+            return { ok: false, blocked: true, error: data.error || SUPPORT_BLOCK_MSG };
+        }
+        if (data.code === "ACCOUNT_SUSPENDED") {
+            return { ok: false, suspended: true, error: data.error || "Your account is currently suspended." };
+        }
+        return { ok: true, data };
+    }
+
+    window.addEventListener("load", function() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("blocked") === "1") {
+            forceLogoutBlockedUser(decodeURIComponent(params.get("msg") || "") || SUPPORT_BLOCK_MSG);
+        }
+        setTimeout(checkAndTriggerBiometric, 400);
+
+        auth.getRedirectResult().then(async (result) => {
+            if (result && result.user) {
+                const user = result.user;
+                const userRef = db.ref('users/' + user.uid);
+                const snapshot = await userRef.once('value');
+                if (!snapshot.exists()) {
+                    await userRef.set({
+                        name: user.displayName || "Google User",
+                        email: user.email,
+                        phone: user.phoneNumber || "",
+                        address: "",
+                        balance: 0,
+                        account_status: "active",
+                        joined: Date.now()
+                    });
+                }
+                const check = await verifySessionWithBackend(user);
+                if (check.blocked) {
+                    await forceLogoutBlockedUser(check.error);
+                    return;
+                }
+                if (check.suspended) {
+                    await auth.signOut().catch(() => {});
+                    setStatus(check.error, false, true);
+                    return;
+                }
+                localStorage.setItem('currentUser', user.uid);
+                localStorage.setItem('userEmail', user.email);
+                playLoginSuccess();
+            }
+        }).catch((error) => {
+            if (error.code === "auth/user-disabled") {
+                forceLogoutBlockedUser(SUPPORT_BLOCK_MSG);
+            } else if (error.code !== "auth/no-auth-event") {
+                setStatus("Google Sign-In Failed: " + error.message, true);
+            }
+        });
+    });
+
     document.getElementById('lEmail').addEventListener('focus', () => setStatus("Please enter your email address here e.g. Dnezerlinks@mail.com"));
     document.getElementById('lPass').addEventListener('focus', () => setStatus("Please enter your password here. Do not share the password."));
     document.getElementById('lEmail').addEventListener('blur', () => setStatus("Please login with your details below"));
     document.getElementById('lPass').addEventListener('blur', () => setStatus("Please login with your details below"));
-
     document.getElementById('rName').addEventListener('focus', () => setStatus("Enter your full name. Separate names with space here. Eg John Doe Meg."));
     document.getElementById('rPhone').addEventListener('focus', () => setStatus("Enter your active phone number here."));
     document.getElementById('rAddress').addEventListener('focus', () => setStatus("Please enter your house address in full."));
     document.getElementById('rEmail').addEventListener('focus', () => setStatus("Please enter an active email as it will be used to retrieve password if forgotten. Eg johndoe@dnezer.com "));
     document.getElementById('rPass').addEventListener('focus', () => setStatus("Please create a strong password eg Abcq19@ "));
-
     ['rName', 'rPhone', 'rAddress', 'rEmail', 'rPass'].forEach(id => {
         document.getElementById(id).addEventListener('blur', () => setStatus("Welcome, please touch any field below for me to guide you."));
     });
-
     document.getElementById('recFullName').addEventListener('focus', () => setStatus("Provide the legal Full Name matching your Dnezerlinks profile records."));
     document.getElementById('recGender').addEventListener('focus', () => setStatus("Select your preferred identity gender type profile marker."));
     document.getElementById('recPhone').addEventListener('focus', () => setStatus("Provide the structural registered account phone line contact details."));
     document.getElementById('recSuspectedEmail').addEventListener('focus', () => setStatus("Optional: Type in any email variations you might have structured previously."));
-
     ['recFullName', 'recGender', 'recPhone', 'recSuspectedEmail'].forEach(id => {
         document.getElementById(id).addEventListener('blur', () => setStatus("Provide details below to review your missing registration credentials."));
     });
 
     runTyping();
 
-    function openContactModal() {
-        document.getElementById('contactModal').style.display = "block";
-    }
-    function closeContactModal() {
-        document.getElementById('contactModal').style.display = "none";
-    }
+    function openContactModal() { document.getElementById('contactModal').style.display = "block"; }
+    function closeContactModal() { document.getElementById('contactModal').style.display = "none"; }
 
     function toggle(id) {
-        if (errorHoldTimeout) {
-            clearTimeout(errorHoldTimeout);
-            errorHoldTimeout = null;
-        }
-        document.querySelectorAll('.status-msg').forEach(el => el.classList.remove('error-active'));
+        if (errorHoldTimeout) { clearTimeout(errorHoldTimeout); errorHoldTimeout = null; }
+        document.querySelectorAll('.status-msg').forEach(el => el.classList.remove('error-active', 'warn-active'));
         document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
         document.getElementById(id).classList.remove('hidden');
-
-        if(id === 'loginBox') {
+        if (id === 'loginBox') {
             activeStatusId = "loginStatus";
             currentText = "Please login with your details below.";
             charIdx = 0; isDeleting = false;
-        } else if(id === 'regBox') {
+        } else if (id === 'regBox') {
             activeStatusId = "regStatus";
             currentText = "Welcome, please touch any field below for me to guide you.";
             charIdx = 0; isDeleting = false;
-        } else if(id === 'recoverEmailBox') {
+        } else if (id === 'recoverEmailBox') {
             activeStatusId = "recoverEmailStatus";
             currentText = "Provide details below to review your missing registration credentials.";
             charIdx = 0; isDeleting = false;
@@ -923,12 +882,10 @@
         const gender = document.getElementById('recGender').value;
         const phone = document.getElementById('recPhone').value.trim();
         const suspectedEmail = document.getElementById('recSuspectedEmail').value.trim() || "Not Provided";
-
         if (!fullName || !gender || !phone) {
             setStatus("Form Error: Please provide Full Name, Gender, and your Phone Number!", true);
             return;
         }
-
         const messageText =
             "Hello Dnezerlinks Support,\n\n" +
             "I need assistance recovering the linked login email address for my account.\n\n" +
@@ -938,16 +895,12 @@
             "Registered Phone Number: " + phone + "\n" +
             "Suspected Profile Email Address: " + suspectedEmail + "\n\n" +
             "Please review my records and reach out via phone/mail to restore dashboard operations.";
-
         const subject = encodeURIComponent("Dnezerlinks Profile Email Recovery Review Request");
         const body = encodeURIComponent(messageText);
-
         let emailAppOpened = false;
         const checkBlur = () => { emailAppOpened = true; };
         window.addEventListener('blur', checkBlur);
-
         window.location.href = "mailto:dnezerlinks@gmail.com?subject=" + subject + "&body=" + body;
-
         setTimeout(() => {
             window.removeEventListener('blur', checkBlur);
             if (!emailAppOpened) {
@@ -960,7 +913,6 @@
     function playLoginSuccess() {
         const overlay = document.getElementById('successOverlay');
         const card = overlay.querySelector('.success-card');
-
         const colors = ['#43a047', '#66bb6a', '#f57c00', '#0d47a1', '#5472d3', '#ffb74d'];
         for (let i = 0; i < 14; i++) {
             const p = document.createElement('div');
@@ -975,45 +927,55 @@
             p.style.animationDelay = (0.3 + Math.random() * 0.25) + 's';
             card.appendChild(p);
         }
-
         overlay.classList.add('show');
-
-        setTimeout(() => {
-            window.location.href = "home.html";
-        }, 2400);
+        setTimeout(() => { window.location.href = "home.html"; }, 2400);
     }
 
     async function handleLogin() {
         const email = document.getElementById('lEmail').value.trim();
         const pass = document.getElementById('lPass').value;
-        if(!email || !pass) {
+        if (!email || !pass) {
             setStatus("Error: All fields must be completely filled!", true);
             return;
         }
         document.getElementById('lLoad').style.display = 'block';
         document.getElementById('lBtn').disabled = true;
         try {
-            await auth.signInWithEmailAndPassword(email, pass);
-            const isFirstLogin = !localStorage.getItem('dnezer_saved_email');
+            const cred = await auth.signInWithEmailAndPassword(email, pass);
+            const check = await verifySessionWithBackend(cred.user);
 
+            if (check.blocked) {
+                await forceLogoutBlockedUser(check.error);
+                return;
+            }
+            if (check.suspended) {
+                await auth.signOut().catch(() => {});
+                document.getElementById('lLoad').style.display = 'none';
+                document.getElementById('lBtn').disabled = false;
+                setStatus(check.error, false, true);
+                return;
+            }
+
+            const isFirstLogin = !localStorage.getItem('dnezer_saved_email');
+            localStorage.setItem('currentUser', cred.user.uid);
             localStorage.setItem('dnezer_saved_email', email);
             localStorage.setItem('dnezer_saved_pass', pass);
             localStorage.setItem('userEmail', email);
 
-            if (isFirstLogin) {
-                showNativeToast("Biometric authentication enabled!");
-            }
-
+            if (isFirstLogin) { showNativeToast("Biometric authentication enabled!"); }
             document.getElementById('lLoad').style.display = 'none';
             playLoginSuccess();
         } catch (err) {
-            setStatus("Login Failed: " + err.message, true);
             document.getElementById('lLoad').style.display = 'none';
             document.getElementById('lBtn').disabled = false;
+            if (err && err.code === "auth/user-disabled") {
+                await forceLogoutBlockedUser(SUPPORT_BLOCK_MSG);
+            } else {
+                setStatus("Login Failed: " + err.message, true);
+            }
         }
     }
 
-    // --- Google Authentication Handler (Using Redirect for Mobile/WebView Compatibility) ---
     function handleGoogleAuth() {
         const provider = new firebase.auth.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
@@ -1022,25 +984,37 @@
         });
     }
 
-    // --- Automatically called by Android onResult when biometric passes ---
     async function autoLoginWithSavedCredentials() {
         const savedEmail = localStorage.getItem('dnezer_saved_email');
         const savedPass = localStorage.getItem('dnezer_saved_pass');
-
         if (savedEmail && savedPass) {
             document.getElementById('lEmail').value = savedEmail;
             document.getElementById('lPass').value = savedPass;
-
             const loadEl = document.getElementById('lLoad');
             if (loadEl) loadEl.style.display = 'block';
-
             try {
-                await auth.signInWithEmailAndPassword(savedEmail, savedPass);
+                const cred = await auth.signInWithEmailAndPassword(savedEmail, savedPass);
+                const check = await verifySessionWithBackend(cred.user);
+                if (check.blocked) {
+                    await forceLogoutBlockedUser(check.error);
+                    return;
+                }
+                if (check.suspended) {
+                    await auth.signOut().catch(() => {});
+                    if (loadEl) loadEl.style.display = 'none';
+                    setStatus(check.error, false, true);
+                    return;
+                }
+                localStorage.setItem('currentUser', cred.user.uid);
                 if (loadEl) loadEl.style.display = 'none';
                 playLoginSuccess();
             } catch (err) {
                 if (loadEl) loadEl.style.display = 'none';
-                setStatus("Biometric Auth Failed: Please enter credentials manually.", true);
+                if (err && err.code === "auth/user-disabled") {
+                    await forceLogoutBlockedUser(SUPPORT_BLOCK_MSG);
+                } else {
+                    setStatus("Biometric Auth Failed: Please enter credentials manually.", true);
+                }
             }
         }
     }
@@ -1051,25 +1025,22 @@
         const address = document.getElementById('rAddress').value.trim();
         const email = document.getElementById('rEmail').value.trim();
         const pass = document.getElementById('rPass').value;
-        if(!name || !phone || !address || !email || pass.length < 6) {
+        if (!name || !phone || !address || !email || pass.length < 6) {
             setStatus("Registration Error: Please ensure all details are fully completed and password is min 6 characters.", true);
             return;
         }
-
         document.getElementById('rLoad').style.display = 'block';
         document.getElementById('rBtn').disabled = true;
-
         try {
             const res = await auth.createUserWithEmailAndPassword(email, pass);
             await db.ref('users/' + res.user.uid).set({
                 name, email, phone, address,
                 balance: 0, account_status: "active", joined: Date.now()
             });
-
+            localStorage.setItem('currentUser', res.user.uid);
             localStorage.setItem('dnezer_saved_email', email);
             localStorage.setItem('dnezer_saved_pass', pass);
             localStorage.setItem('userEmail', email);
-
             showNativeToast("Biometric authentication enabled!");
             window.location.href = "home.html";
         } catch (e) {
@@ -1081,7 +1052,7 @@
 
     async function handleReset() {
         const email = document.getElementById('fEmail').value.trim();
-        if(!email) return alert("Enter email");
+        if (!email) return alert("Enter email");
         document.getElementById('fLoad').style.display = 'block';
         try {
             await auth.sendPasswordResetEmail(email);
@@ -1093,9 +1064,7 @@
 
     window.onclick = function(event) {
         const modal = document.getElementById('contactModal');
-        if (event.target == modal) {
-            closeContactModal();
-        }
+        if (event.target == modal) { closeContactModal(); }
     }
 </script>
 </body>
