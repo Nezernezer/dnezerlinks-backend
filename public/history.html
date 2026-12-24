@@ -90,6 +90,21 @@
         .filter-clear:active {
             background: #eee;
         }
+        .recover-btn {
+            background: var(--primary);
+            border: none;
+            border-radius: 10px;
+            padding: 0 14px;
+            font-size: 13px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .recover-btn:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
         .filter-meta {
             font-size: 12px;
             color: #888;
@@ -194,10 +209,10 @@
         }
         .detail-label {
             color: #777;
-            font-weight: 500;
+            font-weight: 700;
         }
         .detail-value {
-            font-weight: 700;
+            font-weight: 800;
             color: #222;
             text-align: right;
         }
@@ -278,85 +293,72 @@
             padding: 10px;
         }
 
-        /* --- OPTIMIZED MULTI-FORMAT PRINT & PDF ENGINE --- */
+        /* --- VOUCHER PRINT / PDF ENGINE --- */
         #printArea {
             display: none;
             background: white;
             padding: 0;
             margin: 0;
             width: 100%;
+            box-sizing: border-box;
         }
 
         .tickets-grid.layout-a4 {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 2px;
+            gap: 1.5mm;
+            width: 100%;
             max-width: 100%;
-            padding: 0;
+            padding: 2mm;
             box-sizing: border-box;
         }
         .tickets-grid.layout-pos {
             display: flex;
             flex-direction: column;
-            gap: 2px;
+            gap: 0;
             width: 100%;
-            max-width: none;
-            margin: 0;
+            max-width: 56mm;
+            margin: 0 auto;
             padding: 0;
             box-sizing: border-box;
         }
 
         .pin-ticket {
-            border: 1px solid #333;
-            padding: 2px 4px;
+            border: 1.2px solid #000;
             background: #fff;
-            border-radius: 3px;
             box-sizing: border-box;
             page-break-inside: avoid;
             break-inside: avoid;
             display: flex;
             flex-direction: column;
             justify-content: center;
-            gap: 1px;
             overflow: hidden;
             position: relative;
-            line-height: 1.05;
+            line-height: 1.15;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 800;
+            color: #000;
         }
 
+        /* A4 grid tickets — PIN matches brand name font/size, smaller write-up below */
         .layout-a4 .pin-ticket {
-            height: 19.5mm;
-            min-height: 0;
-            padding: 1px 3px;
-            gap: 1px;
+            height: 21mm;
+            min-height: 21mm;
+            padding: 1.2mm 1.5mm;
+            gap: 0.45mm;
+            border-radius: 2px;
         }
-        .layout-pos .pin-ticket {
-            width: 100%;
-            height: auto;
-            padding: 3px 28px 3px 4px;
-            gap: 1px;
-            border-bottom: 1px dashed #000;
-            border-top: none;
-            border-left: none;
-            border-right: none;
-            border-radius: 0;
-        }
-
-        .ticket-top-wrapper {
+        .layout-a4 .ticket-top-wrapper {
             display: flex;
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            margin: 0;
-            padding-right: 18px;
+            padding-right: 16px;
             box-sizing: border-box;
-            line-height: 1.05;
-            gap: 4px;
+            gap: 2px;
         }
-        .layout-pos .ticket-top-wrapper {
-            padding-right: 0;
-        }
-
-        .ticket-header {
+        .layout-a4 .ticket-header {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-weight: 900;
             font-size: 9px;
             color: #000;
@@ -364,185 +366,187 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            line-height: 1.05;
-            text-align: left;
-            padding: 0;
-            margin: 0;
             flex: 1;
+            margin: 0;
+            padding: 0;
+            line-height: 1.1;
         }
-        .layout-pos .ticket-header {
-            font-size: 11px;
-        }
-
-        .ticket-amount-inline {
-            font-size: 7.5px;
-            font-weight: 800;
+        .layout-a4 .ticket-amount-inline {
+            font-size: 8.5px;
+            font-weight: 900;
             color: #0d47a1;
             white-space: nowrap;
-            line-height: 1.05;
-            text-align: right;
             margin: 0;
+            line-height: 1.1;
         }
-        .layout-pos .ticket-amount-inline {
-            font-size: 10px;
-        }
-
-        .pin-row {
+        .layout-a4 .pin-row {
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 3px;
-            line-height: 1.05;
-            margin: 0;
+            gap: 2px;
+            margin: 0.5px 0;
             padding: 0;
-            background: none;
-            border: none;
+            white-space: nowrap;
+            overflow: hidden;
         }
-        .pin-label {
+        .layout-a4 .pin-label {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 6.5px;
-            color: #444;
-            font-weight: bold;
+            color: #000;
+            font-weight: 900;
             text-transform: uppercase;
-            line-height: 1.05;
             flex-shrink: 0;
         }
-        .layout-pos .pin-label {
-            font-size: 8.5px;
+        .layout-a4 .pin-code {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 9px;
+            font-weight: 900;
+            color: #000;
+            text-transform: uppercase;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            word-break: normal;
+            line-height: 1.1;
+        }
+        .layout-a4 .serial-row {
+            font-size: 5.6px;
+            font-weight: 800;
+            color: #111;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 0;
+            line-height: 1.05;
+        }
+        .layout-a4 .ticket-footer {
+            font-size: 5.2px;
+            color: #111;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 800;
+            margin: 0;
+            line-height: 1.05;
+        }
+        .layout-a4 .ticket-timestamp {
+            font-size: 4.8px;
+            color: #222;
+            font-weight: 800;
+            margin: 0;
+            line-height: 1.05;
         }
 
-        .pin-code {
+        /* POS / thermal tickets — compact write-up below PIN to minimize roll space */
+        .layout-pos .pin-ticket {
+            width: 100%;
+            height: auto;
+            min-height: 0;
+            padding: 1.4mm 1.8mm;
+            gap: 0.25mm;
+            border: none;
+            border-bottom: 0.4mm dashed #000;
+            border-radius: 0;
+            margin: 0;
+        }
+        .layout-pos .ticket-top-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding-right: 18px;
+            box-sizing: border-box;
+            gap: 3px;
+        }
+        .layout-pos .ticket-header {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-weight: 900;
+            font-size: 10.5px;
+            color: #000;
+            text-transform: uppercase;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+            margin: 0;
+            padding: 0;
+            line-height: 1.1;
+        }
+        .layout-pos .ticket-amount-inline {
+            font-size: 10px;
+            font-weight: 900;
+            color: #0d47a1;
+            white-space: nowrap;
+            margin: 0;
+            line-height: 1.1;
+        }
+        .layout-pos .pin-row {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 3px;
+            margin: 0.4px 0;
+            padding: 0;
+            line-height: 1.12;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .layout-pos .pin-label {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 7.5px;
+            color: #000;
+            font-weight: 900;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        .layout-pos .pin-code {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             font-size: 10.5px;
             font-weight: 900;
             color: #000;
+            text-transform: uppercase;
             letter-spacing: 0.2px;
-            line-height: 1.05;
             white-space: nowrap;
-        }
-        .layout-pos .pin-code {
-            font-size: 11.5px;
-            letter-spacing: 0;
-            white-space: normal;
-            word-break: break-all;
+            word-break: normal;
             margin: 0;
-        }
-
-        .serial-row {
-            font-size: 6.5px;
-            font-weight: 800;
-            color: #222;
-            line-height: 1.05;
-            margin: 0;
-            text-align: center;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            line-height: 1.12;
         }
         .layout-pos .serial-row {
-            font-size: 8px;
-            margin: 0;
-        }
-
-        .ticket-footer {
-            font-size: 6.5px;
+            font-size: 4.8px;
+            font-weight: 800;
             color: #111;
-            line-height: 1.05;
-            border-top: none;
-            padding-top: 0;
-            margin: 0;
-            text-align: center;
+            text-align: left;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            font-weight: 700;
+            margin: 0;
+            line-height: 1.0;
         }
         .layout-pos .ticket-footer {
-            font-size: 8px;
-            line-height: 1.1;
-            white-space: normal;
-        }
-
-        .ticket-timestamp {
-            font-size: 6px;
-            color: #333;
+            font-size: 4.5px;
+            color: #111;
+            text-align: left;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 800;
             margin: 0;
-            font-weight: bold;
-            line-height: 1.05;
+            line-height: 1.0;
         }
         .layout-pos .ticket-timestamp {
-            font-size: 7px;
+            font-size: 4.2px;
+            color: #222;
+            font-weight: 800;
             margin: 0;
-        }
-
-        /* Dedicated PDF styling: isoB9 thermal + compact readable A4 */
-        .pdf-export-wrapper {
-            background: #fff !important;
-            box-sizing: border-box !important;
-        }
-        .pdf-export-wrapper .tickets-grid.layout-pos {
-            width: 53mm !important;
-            gap: 1.2mm !important;
-        }
-        .pdf-export-wrapper .layout-pos .pin-ticket {
-            padding: 1.5mm 6.5mm 1.5mm 1mm !important;
-            border-bottom: 0.3mm dashed #000 !important;
-            line-height: 1.1 !important;
-        }
-        .pdf-export-wrapper .layout-pos .logo-box {
-            width: 5mm !important;
-            height: 5mm !important;
-            top: 1.5mm !important;
-            right: 0.8mm !important;
-        }
-        .pdf-export-wrapper .layout-pos .ticket-header {
-            font-size: 2.8mm !important;
-        }
-        .pdf-export-wrapper .layout-pos .pin-code {
-            font-size: 3.1mm !important;
-            word-break: break-all !important;
-            white-space: normal !important;
-        }
-        .pdf-export-wrapper .layout-pos .serial-row,
-        .pdf-export-wrapper .layout-pos .ticket-footer {
-            font-size: 2.1mm !important;
-        }
-
-        .pdf-export-wrapper .tickets-grid.layout-a4 {
-            width: 204mm !important;
-            grid-template-columns: repeat(4, 1fr) !important;
-            gap: 0.8mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .pin-ticket {
-            height: 19.5mm !important;
-            justify-content: center !important;
-            gap: 0.4mm !important;
-            padding: 0.8mm 1.4mm !important;
-            line-height: 1.05 !important;
-        }
-        .pdf-export-wrapper .layout-a4 .ticket-header {
-            font-size: 2.6mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .ticket-amount-inline {
-            font-size: 2.4mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .pin-label {
-            font-size: 2.1mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .pin-code {
-            font-size: 3.2mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .serial-row,
-        .pdf-export-wrapper .layout-a4 .ticket-footer {
-            font-size: 2.2mm !important;
-        }
-        .pdf-export-wrapper .layout-a4 .ticket-timestamp {
-            font-size: 1.9mm !important;
+            line-height: 1.0;
         }
 
         /* Logos */
         .logo-box {
             position: absolute;
             top: 2px;
-            right: 3px;
+            right: 2px;
             width: 15px;
             height: 15px;
             display: flex;
@@ -552,26 +556,32 @@
             box-sizing: border-box;
         }
         .layout-pos .logo-box {
-            width: 22px;
-            height: 22px;
-            top: 6px;
+            width: 17px;
+            height: 17px;
+            top: 3px;
+            right: 2px;
+        }
+        .layout-a4 .logo-box {
+            width: 14px;
+            height: 14px;
+            top: 2px;
             right: 2px;
         }
 
         .logo-mtn { background: #ffcc00; border: 1px solid #000; border-radius: 50%; }
-        .logo-mtn::before { content: "MTN"; color: #000; font-size: 5px; font-family: 'Arial Black', sans-serif; font-weight: 900; transform: scale(0.8); }
-        .layout-pos .logo-mtn::before { font-size: 6px; }
+        .logo-mtn::before { content: "MTN"; color: #000; font-size: 5px; font-family: 'Arial Black', sans-serif; font-weight: 900; transform: scale(0.85); }
+        .layout-pos .logo-mtn::before { font-size: 5.5px; }
 
         .logo-glo { background: radial-gradient(circle at 35% 35%, #a6df20, #008543); border-radius: 50%; border: 0.5px solid #005a2c; }
-        .logo-glo::before { content: "glo"; color: #fff; font-size: 8.5px; font-family: 'Arial', sans-serif; font-style: italic; font-weight: 900; letter-spacing: -0.5px; transform: translateY(-0.5px); }
-        .layout-pos .logo-glo::before { font-size: 10px; }
+        .logo-glo::before { content: "glo"; color: #fff; font-size: 8px; font-family: 'Arial', sans-serif; font-style: italic; font-weight: 900; letter-spacing: -0.5px; }
+        .layout-pos .logo-glo::before { font-size: 9px; }
 
-        .logo-airtel { background: #e50000; border-radius: 4px; }
-        .logo-airtel::before { content: "Airtel"; color: #fff; font-size: 11px; font-family: sans-serif; font-weight: 900; transform: translateY(-1.5px); }
-        .layout-pos .logo-airtel::before { font-size: 11px; }
+        .logo-airtel { background: #e50000; border-radius: 3px; }
+        .logo-airtel::before { content: "Airtel"; color: #fff; font-size: 7px; font-family: sans-serif; font-weight: 900; }
+        .layout-pos .logo-airtel::before { font-size: 8px; }
 
-        .logo-9mobile { background: #002d24; border-radius: 3px; border-left: 3.5px solid #b3c100; }
-        .logo-9mobile::before { content: "9mobile"; color: #b3c100; font-size: 6px; font-family: sans-serif; font-weight: 900; transform: scale(0.9) translateX(-0.5px); }
+        .logo-9mobile { background: #002d24; border-radius: 2px; border-left: 2.5px solid #b3c100; }
+        .logo-9mobile::before { content: "9mobile"; color: #b3c100; font-size: 5.5px; font-family: sans-serif; font-weight: 900; }
 
         .exam-logo-img {
             width: 100%;
@@ -618,29 +628,236 @@
             display: none;
         }
 
+        /* PDF export mode — POS write-up below PIN reduced to match roll */
+        .pdf-export-active {
+            background: #fff !important;
+            box-sizing: border-box !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            overflow: visible !important;
+        }
+        .pdf-export-active .tickets-grid.layout-pos {
+            width: 52mm !important;
+            max-width: 52mm !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            gap: 0 !important;
+            box-sizing: border-box !important;
+        }
+        .pdf-export-active .layout-pos .pin-ticket {
+            width: 100% !important;
+            padding: 1.4mm 1.5mm !important;
+            border: none !important;
+            border-bottom: 0.4mm dashed #000 !important;
+            border-radius: 0 !important;
+            line-height: 1.05 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            box-sizing: border-box !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-weight: 800 !important;
+        }
+        .pdf-export-active .layout-pos .ticket-top-wrapper {
+            padding-right: 5mm !important;
+        }
+        .pdf-export-active .layout-pos .logo-box {
+            width: 4.5mm !important;
+            height: 4.5mm !important;
+            top: 1.8mm !important;
+            right: 1mm !important;
+        }
+        .pdf-export-active .layout-pos .ticket-header {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 3mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-pos .ticket-amount-inline {
+            font-size: 2.8mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-pos .pin-label {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 2.2mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-pos .pin-code {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 3mm !important;
+            font-weight: 900 !important;
+            white-space: nowrap !important;
+            word-break: normal !important;
+            letter-spacing: 0.1px !important;
+        }
+        .pdf-export-active .layout-pos .serial-row,
+        .pdf-export-active .layout-pos .ticket-footer {
+            font-size: 1.35mm !important;
+            font-weight: 800 !important;
+            line-height: 1.0 !important;
+        }
+        .pdf-export-active .layout-pos .ticket-timestamp {
+            font-size: 1.2mm !important;
+            font-weight: 800 !important;
+            line-height: 1.0 !important;
+        }
+
+        .pdf-export-active .tickets-grid.layout-a4 {
+            width: 194mm !important;
+            max-width: 194mm !important;
+            margin: 0 auto !important;
+            grid-template-columns: repeat(4, 1fr) !important;
+            gap: 1.5mm !important;
+            padding: 0.5mm !important;
+            box-sizing: border-box !important;
+        }
+        .pdf-export-active .layout-a4 .pin-ticket {
+            height: 21mm !important;
+            min-height: 21mm !important;
+            justify-content: center !important;
+            gap: 0.5mm !important;
+            padding: 1.2mm 1.5mm !important;
+            line-height: 1.1 !important;
+            break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            box-sizing: border-box !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-weight: 800 !important;
+        }
+        .pdf-export-active .layout-a4 .ticket-header {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 2.6mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-a4 .ticket-amount-inline {
+            font-size: 2.5mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-a4 .pin-label {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 2mm !important;
+            font-weight: 900 !important;
+        }
+        .pdf-export-active .layout-a4 .pin-code {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 2.6mm !important;
+            font-weight: 900 !important;
+            white-space: nowrap !important;
+            word-break: normal !important;
+            letter-spacing: 0.1px !important;
+        }
+        .pdf-export-active .layout-a4 .serial-row,
+        .pdf-export-active .layout-a4 .ticket-footer {
+            font-size: 1.75mm !important;
+            font-weight: 800 !important;
+        }
+        .pdf-export-active .layout-a4 .ticket-timestamp {
+            font-size: 1.55mm !important;
+            font-weight: 800 !important;
+        }
+
+        /* ========== STRICT PAGE-ISOLATED PRINT MEDIA ========== */
         @media print {
             @page {
-                margin: 0;
+                margin: 5mm;
             }
-            body { background: white; margin: 0; padding: 0; }
-            body:not(.printing-vouchers) .header,
-            body:not(.printing-vouchers) .btn-home,
-            body:not(.printing-vouchers) .action-btns,
-            body:not(.printing-vouchers) .btn-close,
-            body:not(.printing-vouchers) #history-list,
-            body:not(.printing-vouchers) .pagination,
-            body:not(.printing-vouchers) .filter-bar { display: none !important; }
-            body:not(.printing-vouchers) .modal { position: absolute; background: white; display: block !important; }
-            body:not(.printing-vouchers) .modal-content { margin: 0; width: 100%; border: none; box-shadow: none; padding: 0; }
+            html, body {
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
 
+            /* Receipt-only mode */
+            body[data-print-mode="receipt"] #appLayoutContainer,
+            body[data-print-mode="receipt"] #printArea {
+                display: none !important;
+            }
+            body[data-print-mode="receipt"] #detailModal {
+                display: block !important;
+                position: static !important;
+                background: white !important;
+                width: 100% !important;
+                height: auto !important;
+                backdrop-filter: none !important;
+                -webkit-backdrop-filter: none !important;
+            }
+            body[data-print-mode="receipt"] #detailModal .modal-content {
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                border: none !important;
+                box-shadow: none !important;
+                padding: 8mm !important;
+                border-radius: 0 !important;
+            }
+            body[data-print-mode="receipt"] #detailModal .action-btns {
+                display: none !important;
+            }
+
+            /* Voucher-only mode */
             body.printing-vouchers #appLayoutContainer,
-            body.printing-vouchers .modal,
-            body.printing-vouchers #printControlsEngine,
+            body.printing-vouchers #detailModal,
             body.printing-vouchers #paperSelectionControl,
-            body.printing-vouchers #pdfStatusMsg { display: none !important; }
-            body.printing-vouchers #printArea { display: block !important; position: absolute; left: 0; top: 0; margin: 0; padding: 0; width: 100%; }
-            body.printing-vouchers .tickets-grid.layout-pos { width: 100%; max-width: 100%; margin: 0; padding: 0; gap: 2px; }
-            body.printing-vouchers .layout-pos .pin-ticket { break-inside: avoid; page-break-inside: avoid; }
+            body.printing-vouchers #pdfStatusMsg,
+            body.printing-vouchers #printControlsEngine,
+            body[data-print-mode="voucher"] #appLayoutContainer,
+            body[data-print-mode="voucher"] #detailModal,
+            body[data-print-mode="voucher"] #paperSelectionControl,
+            body[data-print-mode="voucher"] #pdfStatusMsg,
+            body[data-print-mode="voucher"] #printControlsEngine {
+                display: none !important;
+            }
+            body.printing-vouchers #printArea,
+            body[data-print-mode="voucher"] #printArea {
+                display: block !important;
+                position: static !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+            body.printing-vouchers #ticketsWrapper,
+            body[data-print-mode="voucher"] #ticketsWrapper {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            body.printing-vouchers .tickets-grid.layout-pos,
+            body[data-print-mode="voucher"] .tickets-grid.layout-pos {
+                width: 100% !important;
+                max-width: 56mm !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+                gap: 0 !important;
+            }
+            body.printing-vouchers .layout-pos .pin-ticket,
+            body[data-print-mode="voucher"] .layout-pos .pin-ticket {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+                border-left: none !important;
+                border-right: none !important;
+                border-top: none !important;
+            }
+            body.printing-vouchers .tickets-grid.layout-a4,
+            body[data-print-mode="voucher"] .tickets-grid.layout-a4 {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
+                padding: 1mm !important;
+            }
+            body.printing-vouchers .layout-a4 .pin-ticket,
+            body[data-print-mode="voucher"] .layout-a4 .pin-ticket {
+                break-inside: avoid !important;
+                page-break-inside: avoid !important;
+            }
+            body.printing-vouchers .pin-code,
+            body[data-print-mode="voucher"] .pin-code {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+                white-space: nowrap !important;
+                word-break: normal !important;
+                font-weight: 900 !important;
+            }
         }
     </style>
 </head>
@@ -673,6 +890,10 @@
                     <option value="9MOBILE">9MOBILE</option>
                 </select>
                 <button type="button" class="filter-clear" onclick="clearFilters()">Clear</button>
+            </div>
+            <div class="filter-row">
+                <input type="text" id="recoverOrderInput" placeholder="Saved Order ID or Request ID to recover...">
+                <button type="button" class="recover-btn" id="recoverOrderBtn" onclick="recoverMissingOrder()">Recover</button>
             </div>
             <div class="filter-meta" id="filterMeta">Showing all transactions</div>
         </div>
@@ -724,7 +945,7 @@
         <span>📄 Paper Type:</span>
         <select id="paperTypeSelector" onchange="switchPaperLayoutProfile()">
             <option value="a4">ISO A4 Sheet (4-Column Grid)</option>
-            <option value="pos">Thermal POS Receipt (ISO B9)</option>
+            <option value="pos">Thermal POS (58mm / ISO B9-style)</option>
         </select>
     </div>
 
@@ -751,6 +972,10 @@
     const auth = firebase.auth();
     const db = firebase.database();
 
+    const BACKEND_BASE_URL = window.location.hostname.includes('onrender.com')
+        ? window.location.origin
+        : 'https://dnezerlinks.onrender.com';
+
     let allRecords = [];
     let filteredRecords = [];
     let currentPage = 1;
@@ -758,6 +983,7 @@
     let selectedTx = null;
     let activeVoucherType = 'recharge';
     let returnAfterPrintTimer = null;
+    let isVoucherPrintInProgress = false;
 
     const loadingEl = document.getElementById('loadingText');
     const loadMsg = "Loading your transactions... please wait";
@@ -920,6 +1146,62 @@
         });
     });
 
+    async function recoverMissingOrder() {
+        const input = document.getElementById('recoverOrderInput');
+        const btn = document.getElementById('recoverOrderBtn');
+        const metaEl = document.getElementById('filterMeta');
+        const rawValue = (input?.value || '').trim();
+
+        if (!rawValue) {
+            alert('Enter the saved Order ID or Request ID first.');
+            return;
+        }
+        const user = auth.currentUser;
+        if (!user) {
+            alert('Please sign in again.');
+            return;
+        }
+
+        const prevLabel = btn ? btn.innerText : 'Recover';
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = 'Checking...';
+        }
+        if (metaEl) metaEl.innerText = `Recovering order ${rawValue} from ClubKonnect...`;
+
+        try {
+            const idToken = await user.getIdToken();
+            const isNumericOrder = /^\d+$/.test(rawValue);
+            const body = isNumericOrder ? { orderId: rawValue } : { requestId: rawValue, orderId: rawValue };
+
+            const res = await fetch(`${BACKEND_BASE_URL}/api/reconcile-clubkonnect`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + idToken
+                },
+                body: JSON.stringify(body)
+            });
+
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                throw new Error(data.error || `HTTP ${res.status}`);
+            }
+
+            if (input) input.value = '';
+            if (metaEl) metaEl.innerText = `Recovered order ${rawValue} and synced to history.`;
+            alert('Transaction recovered and synced to your history.');
+        } catch (err) {
+            if (metaEl) metaEl.innerText = `Recovery failed: ${err.message}`;
+            alert('Could not recover order: ' + err.message);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = prevLabel;
+            }
+        }
+    }
+
     function applyFilters() {
         const q = (document.getElementById('searchInput')?.value || "").trim().toLowerCase();
         const serviceF = document.getElementById('serviceFilter')?.value || "all";
@@ -1047,12 +1329,12 @@
                 const pinRow = document.createElement('div');
                 pinRow.className = 'detail-row';
                 pinRow.id = 'detExamPin';
-                pinRow.innerHTML = '<span class="detail-label">Voucher PIN</span><span class="detail-value" style="font-family: monospace; font-size: 15px; color: #0d47a1; font-weight: 800;">' + (tx.pin || 'N/A') + '</span>';
+                pinRow.innerHTML = '<span class="detail-label">Voucher PIN</span><span class="detail-value" style="font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif; font-size: 15px; color: #0d47a1; font-weight: 900; white-space: nowrap;">' + (tx.pin || 'N/A') + '</span>';
 
                 const serialRow = document.createElement('div');
                 serialRow.className = 'detail-row';
                 serialRow.id = 'detExamSerial';
-                serialRow.innerHTML = '<span class="detail-label">Serial Number</span><span class="detail-value" style="font-family: monospace;">' + (tx.serial || 'N/A') + '</span>';
+                serialRow.innerHTML = '<span class="detail-label">Serial Number</span><span class="detail-value" style="font-family: monospace; font-weight: 800;">' + (tx.serial || 'N/A') + '</span>';
 
                 amountRow.after(serialRow);
                 amountRow.after(pinRow);
@@ -1101,9 +1383,49 @@
         else window.open('https://wa.me/?text=' + encodeURIComponent(text));
     }
 
-    function triggerStandardPrint() {
+    function cleanupPrintFlags() {
+        if (returnAfterPrintTimer) {
+            clearTimeout(returnAfterPrintTimer);
+            returnAfterPrintTimer = null;
+        }
+        window.removeEventListener('afterprint', onAfterReceiptPrint);
+        window.removeEventListener('afterprint', onAfterVoucherPrint);
+        window.removeEventListener('afterprint', returnToHistoryLedger);
         document.body.classList.remove('printing-vouchers');
-        window.print();
+        document.body.classList.remove('printing-receipt');
+        document.body.removeAttribute('data-print-mode');
+    }
+
+    function onAfterReceiptPrint() {
+        cleanupPrintFlags();
+        const printArea = document.getElementById('printArea');
+        if (printArea) printArea.style.display = 'none';
+        const app = document.getElementById('appLayoutContainer');
+        if (app) app.style.display = 'block';
+        const modal = document.getElementById('detailModal');
+        if (modal) modal.style.display = 'block';
+    }
+
+    function triggerStandardPrint() {
+        cleanupPrintFlags();
+        document.body.classList.add('printing-receipt');
+        document.body.setAttribute('data-print-mode', 'receipt');
+
+        const printArea = document.getElementById('printArea');
+        if (printArea) printArea.style.display = 'none';
+        const app = document.getElementById('appLayoutContainer');
+        if (app) app.style.display = 'none';
+        const modal = document.getElementById('detailModal');
+        if (modal) modal.style.display = 'block';
+
+        window.addEventListener('afterprint', onAfterReceiptPrint, { once: true });
+        returnAfterPrintTimer = setTimeout(onAfterReceiptPrint, 4000);
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                window.print();
+            });
+        });
     }
 
     function setPdfStatus(msg) {
@@ -1175,8 +1497,9 @@
                     '<div class="logo-box ' + logoClass + '"></div>' +
                 '</div>' +
                 '<div class="pin-row"><span class="pin-label">PIN:</span><span class="pin-code">' + voucherPinValue + '</span></div>' +
-                '<div class="serial-row">Serial Number: ' + voucherSerialValue + '</div>' +
-                '<div class="ticket-footer">Load: ' + ussdInfo.ussd + ' | Customer Care: ' + ussdInfo.care + '<div class="ticket-timestamp">' + txDateString + '</div></div>';
+                '<div class="serial-row">S/N: ' + voucherSerialValue + '</div>' +
+                '<div class="ticket-footer">Load: ' + ussdInfo.ussd + ' | Care: ' + ussdInfo.care +
+                    '<div class="ticket-timestamp">' + txDateString + '</div></div>';
             gridContainer.appendChild(ticketCard);
         });
 
@@ -1200,8 +1523,8 @@
         const gridContainer = document.createElement('div');
         gridContainer.className = 'tickets-grid layout-a4';
         gridContainer.style.gridTemplateColumns = '1fr';
-        gridContainer.style.maxWidth = '95mm';
-        gridContainer.style.margin = '15px 0 15px 10px';
+        gridContainer.style.maxWidth = '100mm';
+        gridContainer.style.margin = '15px auto';
         gridContainer.style.padding = '0';
 
         const serviceName = (selectedTx.service || 'EXAM PIN').toUpperCase();
@@ -1226,23 +1549,23 @@
         else if (serviceName.includes('JAMB')) { headerColor = '#003366'; logoUrl = officialLogos.JAMB; }
 
         const card = document.createElement('div');
-        card.style.cssText = 'border: 2px solid #333; border-radius: 8px; overflow: hidden; background: white; font-family: Segoe UI, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.08); position: relative; width: 90mm; max-width: 100%; box-sizing: border-box;';
+        card.style.cssText = 'border: 2px solid #000; border-radius: 8px; overflow: hidden; background: white; font-family: Segoe UI, sans-serif; box-shadow: 0 2px 8px rgba(0,0,0,0.08); position: relative; width: 95mm; max-width: 100%; box-sizing: border-box; font-weight: 800; margin: 0 auto;';
         card.innerHTML =
             '<div style="background: ' + headerColor + '; color: white; padding: 10px 12px; text-align: center; position: relative;">' +
                 '<div class="logo-box exam-official" style="top: 8px; right: 10px; width: 32px; height: 32px;"><img src="' + logoUrl + '" alt="' + serviceName + ' Logo" class="exam-logo-img" crossorigin="anonymous" onerror="this.style.display=\'none\'"></div>' +
-                '<div style="font-size: 14px; font-weight: 800; letter-spacing: 0.5px;">' + serviceName + '</div>' +
-                '<div style="font-size: 9px; margin-top: 2px; opacity: 0.9;">DNEZERLINKS AUTHORIZED E-VOUCHER</div>' +
+                '<div style="font-size: 15px; font-weight: 900; letter-spacing: 0.5px;">' + serviceName + '</div>' +
+                '<div style="font-size: 10px; font-weight: 800; margin-top: 2px;">DNEZERLINKS AUTHORIZED E-VOUCHER</div>' +
             '</div>' +
             '<div style="padding: 12px 14px;">' +
-                '<div style="font-size: 9px; color: #777; font-weight: 600; margin-bottom: 2px;">VOUCHER PIN</div>' +
-                '<div style="font-family: Courier New, monospace; font-size: 16px; font-weight: 900; color: #111; margin-bottom: 12px; letter-spacing: 0.5px;">' + pin + '</div>' +
-                '<div style="font-size: 9px; color: #777; font-weight: 600; margin-bottom: 2px;">SERIAL NUMBER</div>' +
-                '<div style="font-family: Courier New, monospace; font-size: 13px; font-weight: 700; color: #333; margin-bottom: 12px;">' + serial + '</div>' +
-                '<div style="display: flex; justify-content: space-between; font-size: 11px; color: #555; border-top: 1px dashed #ccc; padding-top: 8px;">' +
-                    '<div><div style="font-size: 9px;">Amount Paid</div><div style="font-weight: 800; color: #111; margin-top: 1px;">₦' + amount + '</div></div>' +
-                    '<div style="text-align: right;"><div style="font-size: 9px;">Date Generated</div><div style="font-weight: 600; margin-top: 1px; font-size: 10px;">' + dateStr + '</div></div>' +
+                '<div style="font-size: 10px; color: #000; font-weight: 900; margin-bottom: 2px;">VOUCHER PIN</div>' +
+                '<div style="font-family: Segoe UI, Tahoma, Geneva, Verdana, sans-serif; font-size: 15px; font-weight: 900; color: #000; margin-bottom: 12px; white-space: nowrap; overflow: hidden;">' + pin + '</div>' +
+                '<div style="font-size: 9px; color: #222; font-weight: 800; margin-bottom: 2px;">SERIAL NUMBER</div>' +
+                '<div style="font-family: monospace; font-size: 11px; font-weight: 800; color: #222; margin-bottom: 12px; white-space: nowrap;">' + serial + '</div>' +
+                '<div style="display: flex; justify-content: space-between; font-size: 10px; color: #222; font-weight: 800; border-top: 1px dashed #000; padding-top: 8px;">' +
+                    '<div><div style="font-size: 8.5px; font-weight: 800;">Amount Paid</div><div style="font-weight: 900; color: #000; margin-top: 1px;">₦' + amount + '</div></div>' +
+                    '<div style="text-align: right;"><div style="font-size: 8.5px; font-weight: 800;">Date Generated</div><div style="font-weight: 800; margin-top: 1px; font-size: 9px;">' + dateStr + '</div></div>' +
                 '</div>' +
-                '<div style="margin-top: 10px; text-align: center; font-size: 9px; color: #888; font-style: italic;">Keep your PIN safe. Do not share.</div>' +
+                '<div style="margin-top: 10px; text-align: center; font-size: 8.5px; color: #333; font-weight: 800; font-style: italic;">Keep your PIN safe. Do not share.</div>' +
             '</div>';
         gridContainer.appendChild(card);
         wrapper.appendChild(gridContainer);
@@ -1262,106 +1585,182 @@
         const refPart = (selectedTx?.reference || selectedTx?.id || 'voucher').toString().replace(/[^A-Z0-9_-]/gi, '_');
         const filename = `Dnezerlinks_${mode.toUpperCase()}_${refPart}.pdf`;
 
-        const exportHost = document.createElement('div');
-        exportHost.className = 'pdf-export-wrapper';
-        exportHost.style.position = 'fixed';
-        exportHost.style.left = '0';
-        exportHost.style.top = '0';
-        exportHost.style.zIndex = '9999';
-        exportHost.style.background = '#ffffff';
-        exportHost.style.padding = mode === 'pos' ? '1.5mm' : '2mm';
-        exportHost.style.width = mode === 'pos' ? '57mm' : '210mm';
-        exportHost.style.overflow = 'visible';
+        const paperCtrl = document.getElementById('paperSelectionControl');
+        const controls = document.getElementById('printControlsEngine');
+        const statusEl = document.getElementById('pdfStatusMsg');
+        const prevPaper = paperCtrl ? paperCtrl.style.display : '';
+        const prevControls = controls ? controls.style.display : '';
+        if (paperCtrl) paperCtrl.style.display = 'none';
+        if (controls) controls.style.display = 'none';
+        if (statusEl) statusEl.style.display = 'none';
 
-        const clone = wrapper.cloneNode(true);
-        clone.style.display = 'block';
-        clone.style.visibility = 'visible';
-        clone.style.width = '100%';
-        exportHost.appendChild(clone);
-        document.body.appendChild(exportHost);
+        window.scrollTo(0, 0);
+
+        wrapper.classList.add('pdf-export-active');
+        wrapper.style.display = 'block';
+        wrapper.style.visibility = 'visible';
+        wrapper.style.background = '#ffffff';
+        if (mode === 'pos') {
+            wrapper.style.width = '52mm';
+            wrapper.style.maxWidth = '52mm';
+            wrapper.style.margin = '0 auto';
+            wrapper.style.padding = '1mm';
+        } else {
+            wrapper.style.width = '194mm';
+            wrapper.style.maxWidth = '194mm';
+            wrapper.style.margin = '0 auto';
+            wrapper.style.padding = '1mm';
+        }
 
         btn.disabled = true;
         const prevLabel = btn.innerText;
         btn.innerText = '⏳ GENERATING PDF...';
-        setPdfStatus(mode === 'pos' ? 'Saving thermal PDF on ISO B9...' : 'Saving PDF on ISO A4...');
+        setPdfStatus(mode === 'pos' ? 'Saving thermal PDF (58mm)...' : 'Saving PDF on ISO A4...');
 
         try {
             if (document.fonts && document.fonts.ready) {
                 await document.fonts.ready;
             }
+            const imgs = Array.from(wrapper.querySelectorAll('img'));
+            if (imgs.length > 0) {
+                await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+                    img.addEventListener('load', res, { once: true });
+                    img.addEventListener('error', res, { once: true });
+                })));
+            }
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            await new Promise(r => setTimeout(r, 150));
 
-            const targetEl = exportHost.firstElementChild || exportHost;
-            const rect = targetEl.getBoundingClientRect();
+            const rect = wrapper.getBoundingClientRect();
+            const contentHeight = Math.max(rect.height, wrapper.scrollHeight);
+            if (!contentHeight || contentHeight < 8) {
+                throw new Error('Tickets area has zero height — nothing to capture.');
+            }
 
             const opt = mode === 'pos'
                 ? {
-                    margin: [1.5, 1.5, 1.5, 1.5],
+                    margin: [3, 3, 4, 3],
                     filename,
                     image: { type: 'jpeg', quality: 0.98 },
+                    pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['.pin-ticket'] },
                     html2canvas: {
                         scale: 2,
                         useCORS: true,
                         allowTaint: true,
                         backgroundColor: '#ffffff',
                         logging: false,
-                        width: Math.ceil(rect.width || 215),
-                        height: Math.ceil(rect.height || 300),
                         scrollX: 0,
                         scrollY: 0
                     },
-                    jsPDF: { unit: 'mm', format: [57, 80], orientation: 'portrait' }
+                    jsPDF: { unit: 'mm', format: [58, Math.max(85, Math.ceil(contentHeight * 0.2646) + 14)], orientation: 'portrait' }
                 }
                 : {
-                    margin: [3, 3, 3, 3],
+                    margin: [6, 6, 6, 6],
                     filename,
                     image: { type: 'jpeg', quality: 0.98 },
+                    pagebreak: { mode: ['css', 'legacy'], avoid: ['.pin-ticket'] },
                     html2canvas: {
                         scale: 2,
                         useCORS: true,
                         allowTaint: true,
                         backgroundColor: '#ffffff',
                         logging: false,
-                        width: Math.ceil(rect.width || 794),
-                        height: Math.ceil(rect.height || 1122),
                         scrollX: 0,
                         scrollY: 0
                     },
                     jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
                 };
 
-            await html2pdf().set(opt).from(targetEl).save();
-            setPdfStatus('✅ PDF saved.');
+            if (window.AndroidDownloader && typeof window.AndroidDownloader.savePdfBase64 === 'function') {
+                setPdfStatus('Encoding PDF for native save...');
+                const pdfDataUri = await html2pdf().set(opt).from(wrapper).outputPdf('datauristring');
+                if (!pdfDataUri || pdfDataUri.indexOf('base64,') === -1) {
+                    throw new Error('Empty PDF data URI generated.');
+                }
+                window.AndroidDownloader.savePdfBase64(pdfDataUri, filename);
+                setPdfStatus('✅ PDF sent to Downloads.');
+            } else {
+                await html2pdf().set(opt).from(wrapper).save();
+                setPdfStatus('✅ PDF saved.');
+            }
         } catch (err) {
             console.error('PDF export failed:', err);
-            setPdfStatus('❌ Could not save PDF directly. Use Print Sheet → Save as PDF.');
+            setPdfStatus('❌ Could not save PDF. Use Print Sheet → Save as PDF in the print dialog.');
         } finally {
-            exportHost.remove();
+            wrapper.classList.remove('pdf-export-active');
+            if (paperCtrl) paperCtrl.style.display = prevPaper || (activeVoucherType === 'exam' ? 'none' : 'flex');
+            if (controls) controls.style.display = prevControls || 'flex';
+            wrapper.style.width = '';
+            wrapper.style.maxWidth = '';
+            wrapper.style.margin = '';
+            wrapper.style.padding = '';
             btn.disabled = false;
             btn.innerText = prevLabel;
         }
     }
 
     function returnToHistoryLedger() {
+        isVoucherPrintInProgress = false;
+        cleanupPrintFlags();
+        setPdfStatus('');
+        const printArea = document.getElementById('printArea');
+        if (printArea) printArea.style.display = 'none';
+        const modal = document.getElementById('detailModal');
+        if (modal) modal.style.display = 'none';
+        const paperCtrl = document.getElementById('paperSelectionControl');
+        if (paperCtrl) paperCtrl.style.display = 'flex';
+        const app = document.getElementById('appLayoutContainer');
+        if (app) app.style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+
+    function onAfterVoucherPrint() {
+        window.removeEventListener('afterprint', onAfterVoucherPrint);
         if (returnAfterPrintTimer) {
             clearTimeout(returnAfterPrintTimer);
             returnAfterPrintTimer = null;
         }
-        window.removeEventListener('afterprint', returnToHistoryLedger);
-        document.body.classList.remove('printing-vouchers');
-        setPdfStatus('');
-        document.getElementById('printArea').style.display = 'none';
-        document.getElementById('detailModal').style.display = 'none';
-        document.getElementById('paperSelectionControl').style.display = 'flex';
-        document.getElementById('appLayoutContainer').style.display = 'block';
-        window.scrollTo(0, 0);
+        const printArea = document.getElementById('printArea');
+        if (printArea) {
+            printArea.style.display = 'block';
+            const paperCtrl = document.getElementById('paperSelectionControl');
+            if (paperCtrl) paperCtrl.style.display = activeVoucherType === 'exam' ? 'none' : 'flex';
+            const controls = document.getElementById('printControlsEngine');
+            if (controls) controls.style.display = 'flex';
+        }
+        const modal = document.getElementById('detailModal');
+        if (modal) modal.style.display = 'none';
+        const app = document.getElementById('appLayoutContainer');
+        if (app) app.style.display = 'none';
+        isVoucherPrintInProgress = false;
     }
 
     function executeVoucherPrint() {
+        const wrapper = document.getElementById('ticketsWrapper');
+        if (!wrapper || !wrapper.innerHTML.trim()) {
+            alert('No voucher content to print.');
+            return;
+        }
+
+        cleanupPrintFlags();
+        isVoucherPrintInProgress = true;
         document.body.classList.add('printing-vouchers');
-        window.addEventListener('afterprint', returnToHistoryLedger, { once: true });
-        returnAfterPrintTimer = setTimeout(returnToHistoryLedger, 1500);
-        window.print();
+        document.body.setAttribute('data-print-mode', 'voucher');
+
+        const modal = document.getElementById('detailModal');
+        if (modal) modal.style.display = 'none';
+        const app = document.getElementById('appLayoutContainer');
+        if (app) app.style.display = 'none';
+        const printArea = document.getElementById('printArea');
+        if (printArea) printArea.style.display = 'block';
+
+        window.addEventListener('afterprint', onAfterVoucherPrint, { once: true });
+
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                window.print();
+            });
+        });
     }
 
     function exitVoucherPrintCanvas() {
