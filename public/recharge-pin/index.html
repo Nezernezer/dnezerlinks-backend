@@ -695,8 +695,8 @@
 
     async function checkLastTransactionAvailability(uid) {
         try {
-            database.ref(`Transaction/${uid}`)
-                .orderByChild('type')
+            database.ref(`transactions/${uid}`)
+                .orderByChild('service')
                 .equalTo('Recharge PIN')
                 .limitToLast(1)
                 .on('value', (snap) => {
@@ -825,11 +825,18 @@
         btnText.innerText = "Processing...";
 
         const calculatedTotalPayable = amt * qty;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 130000);
 
         try {
+            const token = await user.getIdToken();
             const response = await fetch(`${API_BASE_URL}/api/rechargepin/generate`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                signal: controller.signal,
                 body: JSON.stringify({
                     uid: user.uid,
                     pin: transactionPin,
@@ -845,8 +852,11 @@
             if (!response.ok || !result.success) {
                 const parsedError = result.error || result.message || "Unresolved API core failure.";
 
-                if (parsedError.toLowerCase().includes("pin") || response.status === 401 || response.status === 403) {
+                if (response.status === 401 || response.status === 403 || result.code === 'INVALID_PIN') {
                     showModalMessage(`❌ Authorization Rejected: ${parsedError}`);
+                } else if (response.status === 202 || result.status === 'pending') {
+                    closePinModal();
+                    showFormMessage(`⏳ ${parsedError} (Ref: ${result.reference || ''})`, true);
                 } else {
                     closePinModal();
                     showFormMessage(`❌ Transaction Failed (Status ${response.status}): ${parsedError}`);
@@ -864,8 +874,14 @@
             }
         } catch (err) {
             closePinModal();
-            showFormMessage("❌ Socket Endpoint Error: Unable to complete checkout loop. " + err.message);
+            if (err.name === 'AbortError') {
+                showFormMessage("⏳ Request timed out while waiting on providers. Your balance is protected—check Transaction History for automatic reconciliation.", true);
+            } else {
+                showFormMessage("❌ Socket Endpoint Error: Unable to complete checkout loop. " + err.message);
+            }
             resetAuthBtn();
+        } finally {
+            clearTimeout(timeoutId);
         }
     }
 
@@ -879,8 +895,8 @@
         reprintBtn.innerText = "Fetching Data Canvas...";
 
         try {
-            database.ref(`Transaction/${user.uid}`)
-                .orderByChild('type')
+            database.ref(`transactions/${user.uid}`)
+                .orderByChild('service')
                 .equalTo('Recharge PIN')
                 .limitToLast(1)
                 .once('value', (snap) => {
