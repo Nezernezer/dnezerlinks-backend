@@ -297,33 +297,51 @@ async function recoverClubkonnectOrderById({
     txKey = ''
 }) {
     if (!uid) throw new Error('Missing uid');
-    const cleanOrderId = String(orderId || '').trim();
+    const cleanOrderId = String(orderId || requestId || '').trim();
     if (!cleanOrderId) throw new Error('Missing orderId');
 
     const creds = resolveClubkonnectCredentials();
     if (!creds) throw new Error('Clubkonnect credentials not configured on server');
 
-    const params = {
+    const queryParams = {
         UserID: creds.userId,
         APIKey: creds.apiKey
     };
-    if (/^\d+$/.test(cleanOrderId)) {
-        params.OrderID = cleanOrderId;
+    if (/^\d+$/.test(cleanOrderId) && !requestId) {
+        queryParams.OrderID = cleanOrderId;
     } else if (requestId) {
-        params.RequestID = String(requestId).trim();
+        queryParams.RequestID = String(requestId).trim();
     } else {
-        params.OrderID = cleanOrderId;
+        queryParams.OrderID = cleanOrderId;
     }
 
-    const res = await axios.get('https://www.nellobytesystems.com/APIQueryV1.asp', {
-        params,
+    let res = await axios.get('https://www.nellobytesystems.com/APIQueryV1.asp', {
+        params: queryParams,
         timeout: 25000
     });
+    let data = res.data || {};
+    console.log('CK_QUERY_RAW:', cleanOrderId, JSON.stringify(data));
 
-    const data = res.data || {};
-    const pins = extractPinsFromClubkonnect(data);
-    const statusTextRaw = String(data.status || data.Status || data.orderstatus || '').trim();
-    const statusLower = `${statusTextRaw} ${data.orderremark || ''} ${data.message || ''}`.toLowerCase();
+    let pins = extractPinsFromClubkonnect(data);
+    let statusTextRaw = String(data.status || data.Status || data.orderstatus || '').trim();
+    let statusLower = `${statusTextRaw} ${data.orderremark || ''} ${data.message || ''}`.toLowerCase();
+
+    const looksMissing = !data || Object.keys(data).length === 0 || /invalid|not found|no record/i.test(statusLower);
+    if (looksMissing && queryParams.OrderID && !requestId) {
+        res = await axios.get('https://www.nellobytesystems.com/APIQueryV1.asp', {
+            params: {
+                UserID: creds.userId,
+                APIKey: creds.apiKey,
+                RequestID: cleanOrderId
+            },
+            timeout: 25000
+        });
+        data = res.data || {};
+        console.log('CK_QUERY_REQID_FALLBACK:', cleanOrderId, JSON.stringify(data));
+        pins = extractPinsFromClubkonnect(data);
+        statusTextRaw = String(data.status || data.Status || data.orderstatus || '').trim();
+        statusLower = `${statusTextRaw} ${data.orderremark || ''} ${data.message || ''}`.toLowerCase();
+    }
 
     const isFailed =
         statusLower.includes('order_cancelled') ||

@@ -974,7 +974,7 @@
 
     const BACKEND_BASE_URL = window.location.hostname.includes('onrender.com')
         ? window.location.origin
-        : 'https://dnezerlinks.onrender.com';
+        : 'https://api.dlinks.name.ng';
 
     let allRecords = [];
     let filteredRecords = [];
@@ -1169,6 +1169,9 @@
         }
         if (metaEl) metaEl.innerText = `Recovering order ${rawValue} from ClubKonnect...`;
 
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30000);
+
         try {
             const idToken = await user.getIdToken();
             const isNumericOrder = /^\d+$/.test(rawValue);
@@ -1180,7 +1183,8 @@
                     'Content-Type': 'application/json',
                     'Authorization': 'Bearer ' + idToken
                 },
-                body: JSON.stringify(body)
+                body: JSON.stringify(body),
+                signal: controller.signal
             });
 
             const data = await res.json();
@@ -1192,9 +1196,11 @@
             if (metaEl) metaEl.innerText = `Recovered order ${rawValue} and synced to history.`;
             alert('Transaction recovered and synced to your history.');
         } catch (err) {
-            if (metaEl) metaEl.innerText = `Recovery failed: ${err.message}`;
-            alert('Could not recover order: ' + err.message);
+            const msg = err.name === 'AbortError' ? 'Request timed out while contacting server.' : err.message;
+            if (metaEl) metaEl.innerText = `Recovery failed: ${msg}`;
+            alert('Could not recover order: ' + msg);
         } finally {
+            clearTimeout(timer);
             if (btn) {
                 btn.disabled = false;
                 btn.innerText = prevLabel;
