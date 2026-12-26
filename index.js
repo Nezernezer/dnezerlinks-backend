@@ -10,7 +10,7 @@ const {
 const {
     startReconcilerLoop,
     recoverClubkonnectOrderById
-} = require('./transactionReconciler');
+} = require('./public/transactionReconciler');
 
 const DEPLOY_BUILD = 'reconcile-ck-v2';
 const serviceAccountPath = path.join(__dirname, 'firebase-credentials.json');
