@@ -9,7 +9,9 @@ function guardPostTransactions(req, res, next) {
         req.method === 'GET' ||
         req.method === 'OPTIONS' ||
         req.method === 'HEAD' ||
-        req.path.includes('/search-user')
+        req.path.includes('/search-user') ||
+        req.path.includes('/reconcile') ||
+        req.path.includes('/callback/')
     ) {
         return next();
     }

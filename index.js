@@ -7,7 +7,12 @@ const {
     evaluateUserActivityGuard,
     extractAmount
 } = require('./userActivityGuard');
+const {
+    startReconcilerLoop,
+    recoverClubkonnectOrderById
+} = require('./services/transactionReconciler');
 
+const DEPLOY_BUILD = 'reconcile-ck-v2';
 const serviceAccountPath = path.join(__dirname, 'firebase-credentials.json');
 
 try {
@@ -27,8 +32,13 @@ const app = express();
 app.use(cors({
     origin: '*',
     methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'x-billstack-signature']
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-billstack-signature', 'x-cron-secret', 'Idempotency-Key']
 }));
+
+app.use((req, res, next) => {
+    res.setHeader('X-Dnezerlinks-Build', DEPLOY_BUILD);
+    next();
+});
 
 app.use(express.json({ type: ['application/json', 'text/plain', 'application/vnd.api+json'] }));
 app.use(express.urlencoded({ extended: true }));
@@ -55,6 +65,55 @@ app.use('/api/account', require('./routes/accountRoutes'));
 app.use('/webhook', require('./routes/fbchat/controlroom'));
 app.use('/whatsapp-webhook', require('./routes/wachat/controlroom'));
 
+app.get('/api/reconcile-clubkonnect', (req, res) => {
+    res.json({ ok: true, build: DEPLOY_BUILD, route: '/api/reconcile-clubkonnect' });
+});
+
+app.post('/api/reconcile-clubkonnect', async (req, res) => {
+    console.log('[RECONCILE_HIT]', req.originalUrl, 'orderId=', req.body?.orderId || req.body?.requestId);
+    try {
+        let decodedUser = req.user;
+        if (!decodedUser) {
+            const authHeader = req.headers.authorization || '';
+            const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+            if (!token) return res.status(401).json({ success: false, error: 'Missing auth token' });
+            decodedUser = await admin.auth().verifyIdToken(token);
+        }
+
+        const {
+            orderId,
+            requestId,
+            service,
+            network,
+            amount,
+            pinAmount,
+            description,
+            targetDetails,
+            brandName,
+            txKey
+        } = req.body || {};
+
+        const record = await recoverClubkonnectOrderById({
+            uid: decodedUser.uid,
+            orderId,
+            requestId,
+            service,
+            network,
+            amount,
+            pinAmount,
+            description,
+            targetDetails,
+            brandName,
+            txKey
+        });
+
+        return res.json({ ok: true, success: true, build: DEPLOY_BUILD, transaction: record });
+    } catch (err) {
+        console.error('Reconcile ClubKonnect error:', err.message);
+        return res.status(500).json({ success: false, error: err.message || 'Reconciliation failed' });
+    }
+});
+
 const securityGatekeeper = async (req, res, next) => {
     if (
         req.method === 'GET' ||
@@ -63,6 +122,8 @@ const securityGatekeeper = async (req, res, next) => {
         req.path === '/' ||
         req.path.includes('/validate') ||
         req.path.includes('/webhook') ||
+        req.path.includes('/reconcile') ||
+        req.path.includes('/callback/') ||
         req.path.includes('/search-user') ||
         req.path.includes('/validate-meter') ||
         req.path.includes('/verify') ||
@@ -122,5 +183,7 @@ app.use((err, req, res, next) => {
     res.status(500).json({ success: false, error: 'Internal Server Error' });
 });
 
+startReconcilerLoop({ intervalMs: 180000 });
+
 const PORT = process.env.PORT || 10000;
-app.listen(PORT, () => console.log(`🚀 Server started on port ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Server started on port ${PORT} (${DEPLOY_BUILD})`));

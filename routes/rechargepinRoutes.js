@@ -3,6 +3,15 @@ const router = express.Router();
 const admin = require('firebase-admin');
 const axios = require('axios');
 const crypto = require('crypto');
+const {
+    normalizePins,
+    parseCsvPins,
+    resolveClubkonnectCredentials,
+    refundOnce,
+    enqueuePendingTransaction,
+    finalizeCompletedTransaction,
+    reconcilePendingTransactions
+} = require('../services/transactionReconciler');
 
 const PAIRGATE_NETWORK_MAP = {
     MTN: 'mtn',
@@ -49,31 +58,6 @@ function makeShortRef(prefix, seed) {
     return `${cleanPrefix}-${hash}`.slice(0, 30);
 }
 
-function parseCsvPins(pinCsv, serialCsv) {
-    if (!pinCsv || typeof pinCsv !== 'string') return [];
-    const pins = pinCsv.split(',').map(p => p.trim());
-    const serials = typeof serialCsv === 'string'
-        ? serialCsv.split(',').map(s => s.trim())
-        : [];
-
-    return pins
-        .map((pin, idx) => ({
-            pin,
-            serial: serials[idx] || 'N/A'
-        }))
-        .filter(item => item.pin !== '');
-}
-
-function normalizePins(rawPins) {
-    if (!Array.isArray(rawPins)) return [];
-    return rawPins
-        .map(item => ({
-            pin: String(item.pin || '').trim(),
-            serial: String(item.serial || item.sn || item.sno || 'N/A').trim()
-        }))
-        .filter(p => p.pin !== '');
-}
-
 function isPendingStatus(value) {
     const s = String(value || '').toLowerCase();
     return (
@@ -85,26 +69,6 @@ function isPendingStatus(value) {
         s === 'order_received' ||
         s === 'order_onhold'
     );
-}
-
-function resolveClubkonnectCredentials() {
-    const rawKey = process.env.CLUBKONNECT_API_KEY?.trim() || '';
-    const explicitUserId = process.env.CLUBKONNECT_USER_ID?.trim() || '';
-
-    if (explicitUserId && rawKey) {
-        return { userId: explicitUserId, apiKey: rawKey };
-    }
-
-    // Optional combined format: USERID:APIKEY
-    if (rawKey.includes(':')) {
-        const [userId, ...rest] = rawKey.split(':');
-        const apiKey = rest.join(':').trim();
-        if (userId.trim() && apiKey) {
-            return { userId: userId.trim(), apiKey };
-        }
-    }
-
-    return null;
 }
 
 function sanitizeClubkonnectLogPayload(payload) {
@@ -121,23 +85,6 @@ function sanitizeClubkonnectLogPayload(payload) {
         return copy;
     }
     return payload;
-}
-
-async function refundOnce(db, uid, requestId, totalCost) {
-    const idemRef = db.ref(`idempotencyKeys/${requestId}`);
-    const lock = await idemRef.child('refunded').transaction(current => {
-        if (current === true) return; // already refunded
-        return true;
-    });
-
-    if (!lock.committed) return false;
-
-    await db.ref(`users/${uid}/balance`).transaction(currentBal => {
-        const currentNumericBal = currentBal === null ? 0 : Number(currentBal);
-        return (isNaN(currentNumericBal) ? 0 : currentNumericBal) + totalCost;
-    });
-
-    return true;
 }
 
 async function tryPairGate({ providerId, qty, denomination, reference }) {
@@ -162,12 +109,12 @@ async function tryPairGate({ providerId, qty, denomination, reference }) {
                 'Content-Type': 'application/json',
                 Accept: 'application/json'
             },
-            timeout: 60000
+            timeout: 25000
         }
     );
 
     const data = response.data || {};
-    const pins = normalizePins(data.data?.pins);
+    const pins = normalizePins(data.data?.pins || data.pins);
 
     if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
         if (pins.length > 0) return { state: 'completed', pins, providerRef: data.data?.reference || reference };
@@ -214,12 +161,12 @@ async function tryWisePay({ networkId, qty, denomination, reference }) {
                 'Content-Type': 'application/json',
                 Accept: 'application/json'
             },
-            timeout: 60000
+            timeout: 25000
         }
     );
 
     const data = response.data || {};
-    const pins = normalizePins(data.data?.pins);
+    const pins = normalizePins(data.data?.pins || data.pins);
 
     if (isPendingStatus(data.status) || isPendingStatus(data.data?.status)) {
         if (pins.length > 0) return { state: 'completed', pins, providerRef: wiseRef };
@@ -262,7 +209,7 @@ async function tryVtuNaija({ networkId, qty, denomination, brandName, reference 
                 'Content-Type': 'application/json',
                 Accept: 'application/json'
             },
-            timeout: 60000
+            timeout: 25000
         }
     );
 
@@ -311,17 +258,30 @@ async function tryClubkonnect({ networkId, qty, denomination, reference }) {
         throw err;
     }
 
-    const response = await axios.get('https://www.nellobytesystems.com/APIEPINV1.asp', {
-        params: {
-            UserID: creds.userId,
-            APIKey: creds.apiKey,
-            MobileNetwork: networkId,
-            Value: String(denomination),
-            Quantity: String(qty),
-            RequestID: reference
-        },
-        timeout: 60000
-    });
+    const callbackUrl = process.env.CLUBKONNECT_CALLBACK_URL?.trim();
+    const params = {
+        UserID: creds.userId,
+        APIKey: creds.apiKey,
+        MobileNetwork: networkId,
+        Value: String(denomination),
+        Quantity: String(qty),
+        RequestID: reference
+    };
+    if (callbackUrl) params.CallBackURL = callbackUrl;
+
+    let response;
+    try {
+        response = await axios.get('https://www.nellobytesystems.com/APIEPINV1.asp', {
+            params,
+            timeout: 25000
+        });
+    } catch (netErr) {
+        return {
+            state: 'pending',
+            providerRef: reference,
+            message: `Clubkonnect timeout/network error: ${netErr.message}`
+        };
+    }
 
     const data = response.data || {};
     console.error('Clubkonnect raw response:', JSON.stringify(sanitizeClubkonnectLogPayload(data)));
@@ -334,13 +294,15 @@ async function tryClubkonnect({ networkId, qty, denomination, reference }) {
         : Array.isArray(data.data?.pins)
             ? data.data.pins
             : [];
-    const pins = normalizePins(rawList);
+    const pins = rawList.length > 0
+        ? normalizePins(rawList)
+        : parseCsvPins(data.pin, data.serial);
 
     if (pins.length > 0) {
         return { state: 'completed', pins, providerRef };
     }
 
-    if (isPendingStatus(statusVal)) {
+    if (isPendingStatus(statusVal) || response.status >= 500 || Boolean(data.ORDER_ID || data.orderid)) {
         return {
             state: 'pending',
             providerRef,
@@ -400,9 +362,8 @@ router.post('/generate', async (req, res) => {
     let balanceDeducted = false;
 
     try {
-        // 1. Claim idempotency record before charging
         const claim = await idemRef.transaction(current => {
-            if (current !== null) return; // already claimed or completed
+            if (current !== null) return;
             return {
                 uid,
                 state: 'in_progress',
@@ -432,7 +393,6 @@ router.post('/generate', async (req, res) => {
             });
         }
 
-        // 2. Pre-check & deduct balance atomically
         const balSnap = await userRef.child('balance').once('value');
         const liveServerBalance = balSnap.val();
 
@@ -448,7 +408,7 @@ router.post('/generate', async (req, res) => {
         const transactionResult = await userRef.child('balance').transaction(currentBal => {
             const base = currentBal === null ? Number(liveServerBalance) : Number(currentBal);
             if (isNaN(base) || base < totalCost) {
-                return; // abort
+                return;
             }
             return base - totalCost;
         });
@@ -463,7 +423,6 @@ router.post('/generate', async (req, res) => {
         }
         balanceDeducted = true;
 
-        // 3. Route providers by quantity (VTU Naija kept for qty > 9; Clubkonnect as final fallback)
         const providerQueue = parsedQty > 9
             ? ['VTUNaija', 'PairGate', 'WisePay', 'Clubkonnect']
             : ['PairGate', 'WisePay', 'Clubkonnect'];
@@ -503,12 +462,6 @@ router.post('/generate', async (req, res) => {
             try {
                 const outcome = await runners[providerName]();
                 providerUsed = providerName;
-
-                if (outcome.state === 'pending') {
-                    result = outcome;
-                    break; // do NOT fall through to another provider on pending
-                }
-
                 result = outcome;
                 break;
             } catch (err) {
@@ -520,13 +473,13 @@ router.post('/generate', async (req, res) => {
             }
         }
 
-        // 4. Handle pending provider response (keep balance held, do not refund)
         if (result && result.state === 'pending') {
             const txRef = db.ref(`transactions/${uid}`).push();
+            const description = `${network} ₦${parsedAmt} x ${parsedQty}`;
             await txRef.set({
                 type: 'debit',
                 service: 'Recharge PIN',
-                description: `${network} ₦${parsedAmt} x ${parsedQty}`,
+                description,
                 amount: totalCost,
                 status: 'pending',
                 timestamp: Date.now(),
@@ -536,6 +489,21 @@ router.post('/generate', async (req, res) => {
                 brandName: finalBrandValue,
                 network,
                 provider: providerUsed
+            });
+
+            await enqueuePendingTransaction(db, {
+                uid,
+                requestId,
+                service: 'Recharge PIN',
+                provider: providerUsed,
+                providerRef: result.providerRef,
+                totalCost,
+                txKey: txRef.key,
+                network,
+                amount: parsedAmt,
+                qty: parsedQty,
+                brandName: finalBrandValue,
+                description
             });
 
             const pendingPayload = {
@@ -558,7 +526,6 @@ router.post('/generate', async (req, res) => {
             return res.status(202).json(pendingPayload);
         }
 
-        // 5. All providers failed -> refund once
         if (!result || result.state !== 'completed') {
             await refundOnce(db, uid, requestId, totalCost);
 
@@ -578,7 +545,6 @@ router.post('/generate', async (req, res) => {
             return res.status(502).json(failPayload);
         }
 
-        // 6. Completed -> log transaction & cache idempotent response
         const txRef = db.ref(`transactions/${uid}`).push();
         await txRef.set({
             type: 'debit',
@@ -604,7 +570,6 @@ router.post('/generate', async (req, res) => {
             network,
             amount: parsedAmt,
             brandName: finalBrandValue
-            // provider intentionally hidden from user
         };
 
         await idemRef.update({
@@ -636,6 +601,50 @@ router.post('/generate', async (req, res) => {
             error: 'Something went wrong. Please try again later.'
         });
     }
+});
+
+async function handleReconcile(req, res) {
+    const expected = process.env.RECONCILE_CRON_SECRET?.trim();
+    const provided = req.get('x-cron-secret') || req.query.secret;
+    if (expected && provided !== expected) {
+        return res.status(401).json({ success: false, error: 'Unauthorized' });
+    }
+    const summary = await reconcilePendingTransactions();
+    return res.status(200).json({ success: true, summary });
+}
+
+router.post('/reconcile', handleReconcile);
+router.get('/reconcile', handleReconcile);
+
+router.all('/callback/clubkonnect', async (req, res) => {
+    const payload = { ...req.query, ...req.body };
+    const requestId = payload.requestid || payload.RequestID;
+    const orderId = payload.orderid || payload.OrderID;
+    const pins = normalizePins(payload.TXN_EPIN || payload.pins || []);
+
+    if (!requestId && !orderId) return res.status(200).send('OK');
+
+    const db = admin.database();
+    const [txSnap, pinSnap] = await Promise.all([
+        db.ref('pendingTransactions').once('value'),
+        db.ref('pendingPins').once('value')
+    ]);
+    const pending = { ...(pinSnap.val() || {}), ...(txSnap.val() || {}) };
+
+    const matchedEntry = Object.entries(pending).find(([refId, job]) =>
+        (requestId && refId === String(requestId)) ||
+        (orderId && String(job.providerRef) === String(orderId))
+    );
+
+    if (matchedEntry && pins.length > 0) {
+        const [refId, job] = matchedEntry;
+        await finalizeCompletedTransaction(db, refId, job, {
+            pins,
+            providerRef: orderId || job.providerRef
+        });
+    }
+
+    return res.status(200).send('OK');
 });
 
 module.exports = router;
