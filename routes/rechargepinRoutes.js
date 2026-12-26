@@ -11,7 +11,7 @@ const {
     enqueuePendingTransaction,
     finalizeCompletedTransaction,
     reconcilePendingTransactions
-} = require('../services/transactionReconciler');
+} = require('../public/transactionReconciler');
 
 const PAIRGATE_NETWORK_MAP = {
     MTN: 'mtn',
